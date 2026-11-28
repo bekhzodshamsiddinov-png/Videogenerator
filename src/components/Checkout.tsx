@@ -28,7 +28,7 @@ export function Checkout({ item, onClose }: { item: CheckoutItem | null; onClose
     if (stage !== 'paying' || !item) return
     const t = window.setTimeout(() => {
       if (item.kind === 'plan') setPlan(item.plan)
-      addCredits(item.credits)
+      addCredits(item.credits, item.kind === 'plan' ? `${item.name}${item.yearly ? ' (yillik)' : ''}` : `Kredit paketi: ${item.credits}`)
       haptic('success')
       toast(`To'lov qabul qilindi: +${item.credits} kredit`, 'success')
       setStage('done')
@@ -74,7 +74,7 @@ export function Checkout({ item, onClose }: { item: CheckoutItem | null; onClose
           </div>
           <p className="mt-4 text-xs text-muted flex items-start gap-1.5">
             <ShieldCheck size={14} className="text-emerald-600 shrink-0 mt-px" aria-hidden />
-            Demo rejim: haqiqiy pul yechilmaydi. To'lov tizimlari (Click, Payme, Uzum) shartnoma tuzilgandan so'ng ulanadi.
+            Demo rejim: haqiqiy pul yechilmaydi. Obunani Profil sahifasida bir tugma bilan bekor qilasiz. Click, Payme va Uzum shartnoma tuzilgach ulanadi.
           </p>
           <Button className="w-full mt-5" size="lg" disabled={stage === 'paying'} onClick={() => setStage('paying')}>
             {stage === 'paying' ? (

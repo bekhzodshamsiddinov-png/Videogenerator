@@ -1,26 +1,37 @@
 import { test, expect, next, seed, toStoryboard } from './fixtures'
+import type { Page } from '@playwright/test'
+
+const credits = async (page: Page) => Number(await page.getByTestId('credit-badge').textContent())
+const total = async (page: Page) => Number((await page.getByTestId('total-cost').textContent())!.match(/Jami: (\d+)/)![1])
 
 test.describe('Video yaratish (wizard)', () => {
-  test('qisqa g\'oya xato beradi, boyitish ishlaydi', async ({ page }) => {
+  test("qisqa g'oya xato beradi, boyitish ishlaydi", async ({ page }) => {
     await page.goto('/create')
     await next(page)
-    await expect(page.getByRole('alert')).toContainText("batafsilroq")
+    await expect(page.getByRole('alert')).toContainText('batafsilroq')
     await page.locator('#idea').fill('Ertak')
     await page.getByRole('button', { name: /G'oyani AI bilan boyitish/ }).click()
     await expect(page.locator('#idea')).toHaveValue(/sarguzasht/)
     await page.getByRole('button', { name: /G'oyani AI bilan boyitish/ }).click()
     await expect(page.getByText("G'oya allaqachon boyitilgan")).toBeVisible()
+    await page.getByRole('button', { name: /Shablondan tanlash/ }).click()
+    await expect(page).toHaveURL(/\/templates$/)
   })
 
-  test('barcha sozlamalar tanlanadi, yopiq davomiylik modali ishlaydi', async ({ page }) => {
+  test("barcha sozlamalar, format, narx va yopiq davomiylik", async ({ page }) => {
     await page.goto('/create')
     for (const t of ['Kino uslubi', "Ta'limiy", 'Reklama', 'Multfilm']) {
       const chip = page.getByRole('button', { name: t, exact: true })
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
     }
-    for (const s of ['2D rasm', 'Anime', 'Realistik', '3D multfilm']) {
-      const r = page.getByRole('radio', { name: s })
+    for (const s of ['2D rasm', 'Anime', 'Realistik', 'Plastilin', 'Kitob rasmi', '3D multfilm']) {
+      const r = page.getByRole('radiogroup', { name: 'Uslub' }).getByRole('radio', { name: s })
+      await r.click()
+      await expect(r).toHaveAttribute('aria-checked', 'true')
+    }
+    for (const f of ['9:16', '1:1', '16:9']) {
+      const r = page.getByRole('radiogroup', { name: 'Format' }).getByRole('radio', { name: new RegExp(f) })
       await r.click()
       await expect(r).toHaveAttribute('aria-checked', 'true')
     }
@@ -29,43 +40,68 @@ test.describe('Video yaratish (wizard)', () => {
       await chip.click()
       await expect(chip).toHaveAttribute('aria-pressed', 'true')
     }
-    // Bepul tarifda 3 daqiqa yopiq
+    // narx bloki uchta rejimni ko'rsatadi
+    await expect(page.getByTestId('estimate-hybrid')).toContainText('20 kr')
+    await expect(page.getByTestId('estimate-mixed')).toContainText('68 kr')
+    await expect(page.getByTestId('estimate-full')).toContainText('84 kr')
+    // bepul tarifda 3 daqiqa yopiq
     await page.getByRole('button', { name: /3 daq/ }).click()
     const dlg = page.getByRole('dialog')
     await expect(dlg).toContainText('Ijodkor')
     await dlg.getByRole('button', { name: /daqiqa qoldirish/ }).click()
     await expect(page.getByRole('button', { name: /1 daq/ })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: /10 daq/ }).click()
+    await page.getByRole('button', { name: /15 daq/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: "Tariflarni ko'rish" }).click()
     await expect(page).toHaveURL(/\/pricing$/)
   })
 
-  test('to\'liq oqim: ssenariy → personaj → storyboard → tayyor video', async ({ page, context }) => {
+  test("to'liq oqim: ssenariy → personaj → ovoz → storyboard → natija → keyingi epizod", async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto('/create')
-    await page.locator('#idea').fill("Ali ismli bola va mushukcha haqida halol mehnat haqida ertak")
+    await page.locator('#idea').fill('Ali ismli bola va mushukcha haqida halol mehnat haqida ertak')
     await next(page)
 
-    // Ssenariy
+    // 2 — Ssenariy
     const scenes = page.getByTestId('scene-card')
     await expect(scenes).toHaveCount(4)
-    await expect(page.locator('#title')).toHaveValue(/Ali/)
+    await expect(page.locator('#title')).toHaveValue('Ali va halol mehnat')
     await page.locator('#title').fill('Mening ertagim')
     await page.getByRole('button', { name: 'Sahna 1ni tahrirlash' }).click()
     await page.getByLabel('Sahna tavsifi').fill('')
     await page.getByRole('button', { name: 'Saqlash' }).click()
     await expect(page.getByRole('alert')).toContainText("bo'sh")
-    await page.getByLabel('Sahna tavsifi').fill('Yangi tavsif: Ali tongda uyg\'onadi.')
+    await page.getByLabel('Sahna tavsifi').fill("Ali tongda uyg'onadi.")
     await page.getByRole('button', { name: 'Saqlash' }).click()
     await expect(scenes.first()).toContainText("Ali tongda uyg'onadi")
-    await page.getByRole('button', { name: 'Sahna 2ni tahrirlash' }).click()
+    // AI tuzatish
+    await page.getByRole('button', { name: 'Sahna 2ni AI bilan tuzatish' }).click()
+    await page.getByRole('button', { name: 'Tuzatish', exact: true }).click()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await page.getByLabel("AI uchun ko'rsatma").fill('mushukcha kulsin')
+    await page.getByRole('button', { name: 'Tuzatish', exact: true }).click()
+    await expect(scenes.nth(1)).toContainText('Mushukcha kulsin.')
+    // qo'shish, bekor qilish, qo'shish va o'chirish
+    await page.getByRole('button', { name: "Sahna qo'shish" }).click()
+    await expect(scenes).toHaveCount(5)
     await page.getByRole('button', { name: 'Bekor' }).click()
+    await expect(scenes).toHaveCount(4)
+    await page.getByRole('button', { name: "Sahna qo'shish" }).click()
+    await page.getByLabel('Sahna tavsifi').fill('Yakuniy sahna: hamma raqsga tushadi.')
+    await page.getByRole('button', { name: 'Saqlash' }).click()
+    await expect(scenes).toHaveCount(5)
+    await page.getByRole('button', { name: "Sahna 5ni o'chirish" }).click()
+    await expect(scenes).toHaveCount(4)
+    // tartib
+    const firstText = await scenes.first().locator('p').nth(1).textContent()
+    await page.getByRole('button', { name: 'Sahna 1ni pastga' }).click()
+    await expect(scenes.nth(1).locator('p').nth(1)).toHaveText(firstText!)
+    await page.getByRole('button', { name: 'Sahna 2ni yuqoriga' }).click()
     await page.getByRole('button', { name: 'Qayta yozish' }).click()
     await expect(page.getByRole('button', { name: 'Qayta yozish' })).toBeEnabled()
     await expect(page.locator('#title')).toHaveValue('Mening ertagim')
     await next(page)
 
-    // Personajlar
+    // 3 — Personajlar
     const chars = page.getByTestId('character-card')
     await expect(chars).toHaveCount(3)
     await chars.first().getByLabel('Personaj ismi').fill('Sardor')
@@ -73,65 +109,144 @@ test.describe('Video yaratish (wizard)', () => {
     await expect(chars.first().locator('select')).toHaveValue('Erkak ovozi')
     await chars.first().getByRole('button', { name: /ovozini eshitish/ }).click()
     await chars.nth(1).getByRole('button', { name: "Ko'rinishini o'zgartirish" }).click()
-    await page.getByRole('button', { name: 'Hammasini qayta yaratish' }).click()
-    await expect(page.getByRole('button', { name: 'Hammasini qayta yaratish' })).toBeEnabled()
+    await page.getByRole('button', { name: "Personaj qo'shish" }).click()
+    await expect(chars).toHaveCount(4)
+    await page.getByRole('button', { name: 'Qahramon 4ni olib tashlash' }).click()
+    await expect(chars).toHaveCount(3)
+    await page.getByRole('button', { name: "Ko'rinishlarni yangilash" }).click()
+    await expect(page.getByRole('button', { name: "Ko'rinishlarni yangilash" })).toBeEnabled()
     await expect(chars.first().getByLabel('Personaj ismi')).toHaveValue('Sardor')
+    // olam sifatida saqlash
+    await page.getByRole('button', { name: 'Olam sifatida saqlash' }).click()
+    await page.locator('#world-name').fill('Sardorning sarguzashtlari')
+    await page.getByRole('dialog').getByRole('button', { name: 'Saqlash' }).click()
+    await expect(page.getByText(/olami saqlandi/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Olamni yangilash' })).toBeVisible()
     await next(page)
 
-    // Storyboard
-    const cost = page.getByTestId('total-cost')
-    await page.getByRole('button', { name: 'Hammasi video' }).click()
-    const high = Number((await cost.textContent())!.match(/Jami: (\d+)/)![1])
-    await page.getByRole('button', { name: 'Hammasi arzon' }).click()
-    const low = Number((await cost.textContent())!.match(/Jami: (\d+)/)![1])
-    expect(low).toBeLessThan(high)
-    const firstText = await page.getByTestId('storyboard-card').first().locator('p').first().textContent()
-    await page.getByRole('button', { name: 'Sahna 1ni pastga' }).click()
-    await expect(page.getByTestId('storyboard-card').nth(1).locator('p').first()).toHaveText(firstText!)
-    await page.getByRole('button', { name: 'Sahna 2ni yuqoriga' }).click()
-    await expect(page.getByTestId('storyboard-card').first().locator('p').first()).toHaveText(firstText!)
+    // 4 — Ovoz va musiqa
+    const narr = page.getByRole('radiogroup', { name: 'Diktor' })
+    await narr.getByRole('radio', { name: 'Bobo (ertakchi)' }).click()
+    await expect(narr.getByRole('radio', { name: 'Bobo (ertakchi)' })).toHaveAttribute('aria-checked', 'true')
+    await page.getByRole('button', { name: 'Ayol diktor namunasini eshitish' }).click()
+    const sw = page.getByRole('switch', { name: 'Subtitrlar' })
+    await sw.click()
+    await expect(sw).toHaveAttribute('aria-checked', 'false')
+    await sw.click()
+    await page.getByRole('button', { name: 'Milliy', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Milliy', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await next(page)
+
+    // 5 — Storyboard
+    await expect(page.getByTestId('storyboard-card')).toHaveCount(4)
+    const modes = page.getByRole('radiogroup', { name: 'Render rejimi' })
+    await expect(modes.getByRole('radio', { name: /Tejamkor/ })).toHaveAttribute('aria-checked', 'true')
+    expect(await total(page)).toBe(20)
+    await modes.getByRole('radio', { name: /To'liq animatsiya/ }).click()
+    expect(await total(page)).toBe(84)
+    await modes.getByRole('radio', { name: /Aralash/ }).click()
+    expect(await total(page)).toBe(68)
+    await modes.getByRole('radio', { name: /Tejamkor/ }).click()
+    // rasmni qayta yaratish: birinchisi bepul, keyingisi 1 kredit
+    const regen = page.getByRole('button', { name: 'Sahna 1 rasmini qayta yaratish' })
+    await expect(regen).toContainText('Bepul')
+    await regen.click()
+    await expect(page.getByText('Rasm bepul qayta yaratildi')).toBeVisible()
+    expect(await credits(page)).toBe(30)
+    await expect(regen).toContainText('1 kr')
+    await regen.click()
+    await expect(page.getByTestId('credit-badge')).toHaveText('29')
     await page.getByRole('radiogroup', { name: 'Sahna 1 turi' }).getByRole('radio', { name: /Video/ }).click()
-
-    // Orqaga va oldinga qadamlar
+    await expect(modes.getByRole('radio', { name: /Tejamkor/ })).toHaveAttribute('aria-checked', 'false')
+    expect(await total(page)).toBe(36)
+    await page.getByRole('radiogroup', { name: 'Sahna 1 turi' }).getByRole('radio', { name: /Rasm\+harakat/ }).click()
+    const cost = await total(page)
+    expect(cost).toBe(20)
+    // orqaga-oldinga
     await page.getByRole('button', { name: 'Orqaga' }).click()
-    await expect(page.getByTestId('character-card').first()).toBeVisible()
+    await expect(narr).toBeVisible()
     await next(page)
-
-    const total = Number((await cost.textContent())!.match(/Jami: (\d+)/)![1])
     await next(page)
     await expect(page.getByTestId('render-progress')).toBeVisible()
-    await expect(page.getByTestId('credit-badge')).toContainText(String(40 - total))
+    await expect(page.getByTestId('credit-badge')).toHaveText(String(29 - cost))
     await expect(page.getByTestId('render-done')).toBeVisible({ timeout: 20_000 })
 
-    // Tayyor video amallari
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByTestId('render-done').getByRole('button', { name: 'Ssenariy' }).click()])
+    // 6 — Natija
+    const done = page.getByTestId('render-done')
+    await done.getByRole('radio', { name: /4K/ }).click()
+    await expect(page.getByText('4K — yuqori tarifda')).toBeVisible()
+    const [download] = await Promise.all([page.waitForEvent('download'), done.getByRole('button', { name: 'Ssenariy' }).click()])
     expect(download.suggestedFilename()).toBe('Mening ertagim.txt')
-    const [popup] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('render-done').getByRole('button', { name: 'Telegram' }).click()])
+    await done.getByRole('button', { name: 'MP4' }).click()
+    await expect(page.getByText(/MP4 yuklash/)).toBeVisible()
+    const [popup] = await Promise.all([page.waitForEvent('popup'), done.getByRole('button', { name: 'Telegram' }).click()])
     expect(popup.url()).toContain('t.me/share/url')
     await popup.close()
-    await page.getByTestId('render-done').getByRole('button', { name: 'Ulashish' }).click()
-    await page.getByTestId('render-done').getByRole('button', { name: 'Ijro etish' }).first().click()
+    await done.getByRole('button', { name: 'Ulashish' }).click()
+    const post = page.getByTestId('post-text')
+    const before = await post.locator('p').nth(1).textContent()
+    await post.getByRole('button', { name: 'Boshqasi' }).click()
+    await expect(post.locator('p').nth(1)).not.toHaveText(before!)
+    await post.getByRole('button', { name: 'Matnni nusxalash' }).click()
+    await expect(page.getByText('Matn nusxalandi')).toBeVisible()
+    await done.getByRole('button', { name: 'Ijro etish' }).first().click()
 
-    await page.getByRole('button', { name: 'Mening videolarim' }).last().click()
-    await expect(page).toHaveURL(/\/videos$/)
-    await expect(page.getByTestId('project-card')).toHaveCount(1)
-    await expect(page.getByTestId('project-card')).toContainText('Tayyor')
+    // Keyingi epizod
+    await done.getByRole('button', { name: 'Keyingi epizod' }).click()
+    await expect(page).toHaveURL(/\/create\?world=/)
+    await expect(page.getByTestId('world-banner')).toContainText('2-qism')
+    await page.locator('#idea').fill("Sardor bozorga borib savdo haqida o'rganadi")
+    await next(page)
+    await expect(page.locator('#title')).toHaveValue('Sardorning sarguzashtlari — 2-qism')
+    await next(page)
+    await expect(page.getByTestId('character-card').first().getByLabel('Personaj ismi')).toHaveValue('Sardor')
+
+    await page.goto('/videos')
+    await expect(page.getByTestId('project-card')).toHaveCount(2)
+    await expect(page.getByTestId('project-card').filter({ hasText: 'Mening ertagim' })).toContainText('Tayyor')
+    await expect(page.getByTestId('project-card').filter({ hasText: '2-qism' })).toContainText('Qoralama')
   })
 
-  test('kredit yetmasa — ogohlantirish va arzon rejim', async ({ page }) => {
+  test("o'z ssenariyim rejimi", async ({ page }) => {
+    await page.goto('/create')
+    await page.getByRole('radio', { name: "O'z ssenariyim" }).click()
+    await page.locator('#own-script').fill('Faqat bitta sahna')
+    await next(page)
+    await expect(page.getByRole('alert')).toContainText('kamida 2')
+    await page.locator('#own-script').fill("SAHNA 1. Hovli\nAli uyg'onadi.\nAli: Salom!\n\nSAHNA 2. Bog'\nAli olma teradi.\n\nSAHNA 3. Uy\nHamma xursand.")
+    await expect(page.getByText('3 ta sahna aniqlandi')).toBeVisible()
+    await next(page)
+    await expect(page.getByTestId('scene-card')).toHaveCount(3)
+    await expect(page.getByTestId('scene-card').first()).toContainText('Hovli')
+    await expect(page.getByTestId('scene-card').first()).toContainText('Ali: Salom!')
+    await expect(page.getByRole('button', { name: 'Qayta yozish' })).toHaveCount(0)
+  })
+
+  test('kredit yetmasa — ogohlantirish va tejamkor rejim', async ({ page }) => {
     await seed(page, { credits: 5 })
     await toStoryboard(page)
-    await page.getByRole('button', { name: 'Hammasi video' }).click()
+    await page.getByRole('radiogroup', { name: 'Render rejimi' }).getByRole('radio', { name: /To'liq/ }).click()
     await next(page)
     const dlg = page.getByRole('dialog', { name: 'Kredit yetarli emas' })
     await expect(dlg).toBeVisible()
-    await dlg.getByRole('button', { name: 'Arzon rejim' }).click()
-    await expect(page.getByRole('radio', { name: /Rasm\+harakat/ }).first()).toHaveAttribute('aria-checked', 'true')
+    await dlg.getByRole('button', { name: 'Tejamkor rejim' }).click()
+    await expect(page.getByRole('radiogroup', { name: 'Render rejimi' }).getByRole('radio', { name: /Tejamkor/ })).toHaveAttribute('aria-checked', 'true')
     await next(page)
     await page.getByRole('dialog').getByRole('button', { name: 'Kredit olish' }).click()
     await expect(page).toHaveURL(/\/pricing$/)
     await page.goto('/videos')
     await expect(page.getByTestId('project-card')).toContainText('Qoralama')
+  })
+
+  test("pullik qayta yaratishda kredit yetmasa — ogohlantirish", async ({ page }) => {
+    await seed(page, { credits: 0 })
+    await toStoryboard(page)
+    const regen = page.getByRole('button', { name: 'Sahna 1 rasmini qayta yaratish' })
+    await regen.click()
+    await regen.click()
+    await expect(page.getByRole('dialog', { name: 'Kredit yetarli emas' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('credit-badge')).toHaveText('0')
   })
 
   test('qoralama saqlanadi va davom ettiriladi', async ({ page }) => {
@@ -145,14 +260,16 @@ test.describe('Video yaratish (wizard)', () => {
     await card.locator('button').first().click()
     await expect(page).toHaveURL(/\/create\?id=/)
     await expect(page.getByTestId('scene-card').first()).toBeVisible()
-    // qadamlar paneli orqali qaytish
-    await page.getByRole('button', { name: /G'oya/ }).click()
+    await page.getByRole('button', { name: /1-qadam/ }).click()
     await expect(page.locator('#idea')).toHaveValue('Zarina nomli qiz haqida ertak')
   })
 
-  test('mavjud bo\'lmagan loyiha id — yangi loyiha ochiladi', async ({ page }) => {
+  test("mavjud bo'lmagan loyiha va olam id", async ({ page }) => {
     await page.goto('/create?id=yoq')
     await expect(page.getByText('Loyiha topilmadi')).toBeVisible()
     await expect(page.locator('#idea')).toHaveValue('')
+    await page.goto('/create?world=yoq')
+    await expect(page.getByText('Olam topilmadi')).toBeVisible()
+    await expect(page.getByTestId('world-banner')).toHaveCount(0)
   })
 })

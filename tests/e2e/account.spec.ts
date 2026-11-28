@@ -10,12 +10,12 @@ const project = (id: string, title: string, status: 'ready' | 'draft' | 'process
   audience: 'Bolalar',
   language: "O'zbek",
   scenes: [
-    { id: `${id}s1`, place: 'Bog\'', action: 'Birinchi sahna', line: 'Ali: Salom!' },
-    { id: `${id}s2`, place: 'Uy', action: 'Ikkinchi sahna', line: 'Buvijon: Barakalla!' },
+    { id: `${id}s1`, place: 'Bog\'', action: 'Birinchi sahna', line: 'Ali: Salom!', look: 0, regens: 0 },
+    { id: `${id}s2`, place: 'Uy', action: 'Ikkinchi sahna', line: 'Buvijon: Barakalla!', look: 1, regens: 0 },
   ],
   characters: [{ id: `${id}c1`, name: 'Ali', desc: 'Bola', voice: 'Bola ovozi', look: 0 }],
   anim: [true, false],
-  step: status === 'draft' ? 1 : 4,
+  step: status === 'draft' ? 1 : 5,
   status,
   cost: 10,
   createdAt: Date.now() - 1000,
@@ -122,7 +122,7 @@ test.describe('Narxlar va to\'lov', () => {
     await dlg.getByRole('button', { name: "Payme orqali to'lash" }).click()
     await expect(page.getByRole('dialog', { name: 'Tayyor!' })).toBeVisible()
     await page.getByRole('button', { name: 'Davom etish' }).click()
-    await expect(page.getByTestId('credit-badge')).toContainText('90')
+    await expect(page.getByTestId('credit-badge')).toHaveText('80')
   })
 
   test('yillik/oylik va tarif tanlash davomiylikni ochadi', async ({ page }) => {
@@ -136,12 +136,15 @@ test.describe('Narxlar va to\'lov', () => {
     await page.getByRole('button', { name: 'Davom etish' }).click()
     await expect(page.getByTestId('plan-creator')).toContainText('Joriy tarif')
     await expect(page.getByTestId('plan-creator').getByRole('button', { name: 'Faol' })).toBeDisabled()
-    await expect(page.getByTestId('credit-badge')).toContainText('640')
+    await expect(page.getByTestId('credit-badge')).toHaveText('140')
 
     await page.goto('/create')
-    await page.getByRole('button', { name: /10 daq/ }).click()
-    await expect(page.getByRole('button', { name: /10 daq/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: '5 daq', exact: true }).click()
+    await expect(page.getByRole('button', { name: '5 daq', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(page.getByRole('dialog')).toBeHidden()
+    await page.getByRole('button', { name: /10 daq/ }).click()
+    await expect(page.getByRole('dialog')).toContainText('Studiya')
+    await page.keyboard.press('Escape')
 
     await page.goto('/pricing')
     await page.getByTestId('plan-free').getByRole('button').click()
@@ -153,7 +156,7 @@ test.describe('Narxlar va to\'lov', () => {
     await page.getByTestId('plan-studio').getByRole('button', { name: 'Tanlash' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Yopish' }).click()
     await expect(page.getByRole('dialog')).toBeHidden()
-    await expect(page.getByTestId('credit-badge')).toContainText('40')
+    await expect(page.getByTestId('credit-badge')).toHaveText('30')
   })
 })
 
@@ -194,12 +197,12 @@ test.describe('Profil', () => {
   test('buzilgan localStorage ilovani buzmaydi', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('sahna-ai:v1', '{buzilgan json'))
     await page.goto('/videos')
-    await expect(page.getByTestId('dash-credits')).toHaveText('40')
+    await expect(page.getByTestId('dash-credits')).toHaveText('30')
     await page.addInitScript(() =>
       localStorage.setItem('sahna-ai:v1', JSON.stringify({ credits: 'ko\'p', plan: 'hacker', projects: [{ id: 1 }, null, { id: 'x', title: '<img src=x onerror=alert(1)>', status: 'ready', scenes: 'yo\'q' }] })),
     )
     await page.reload()
-    await expect(page.getByTestId('dash-credits')).toHaveText('40')
+    await expect(page.getByTestId('dash-credits')).toHaveText('30')
     await expect(page.getByTestId('project-card')).toHaveCount(1)
     await expect(page.getByTestId('project-card')).toContainText('<img src=x onerror=alert(1)>')
     expect(await page.locator('img').count()).toBe(0)

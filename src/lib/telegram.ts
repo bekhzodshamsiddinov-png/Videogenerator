@@ -137,5 +137,5 @@ export function openExternal(url: string) {
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 
-export const BOT_USERNAME = (import.meta.env.VITE_TELEGRAM_BOT_USERNAME as string | undefined)?.replace(/[^A-Za-z0-9_]/g, '') || 'sahna_ai_bot'
+export const BOT_USERNAME = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_TELEGRAM_BOT_USERNAME)?.replace(/[^A-Za-z0-9_]/g, '') || 'sahna_ai_bot'
 export const BOT_URL = `https://t.me/${BOT_USERNAME}`

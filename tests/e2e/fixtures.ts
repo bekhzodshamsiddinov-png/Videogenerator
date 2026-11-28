@@ -24,7 +24,7 @@ export const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1280) < 7
 export async function seed(page: Page, state: Record<string, unknown>) {
   await page.addInitScript((s) => {
     if (!sessionStorage.getItem('__seeded')) {
-      localStorage.setItem('sahna-ai:v1', JSON.stringify({ version: 1, name: '', credits: 40, plan: 'free', theme: 'system', projects: [], ...s }))
+      localStorage.setItem('sahna-ai:v1', JSON.stringify({ version: 2, name: '', credits: 30, plan: 'free', theme: 'system', onboarded: true, projects: [], worlds: [], ledger: [], ...s }))
       sessionStorage.setItem('__seeded', '1')
     }
   }, state)
@@ -42,6 +42,8 @@ export async function toStoryboard(page: Page, idea = "Ali ismli bola haqida hal
   await expect(page.getByTestId('scene-card').first()).toBeVisible()
   await next(page)
   await expect(page.getByTestId('character-card').first()).toBeVisible()
+  await next(page)
+  await expect(page.getByRole('radiogroup', { name: 'Diktor' })).toBeVisible()
   await next(page)
   await expect(page.getByTestId('storyboard-card').first()).toBeVisible()
 }

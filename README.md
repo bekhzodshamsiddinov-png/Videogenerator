@@ -9,6 +9,16 @@ Bitta kod bazasi uchta platformada ishlaydi:
 | **iOS / Android** | PWA — Safari/Chrome orqali «Bosh ekranga qo'shish», ilova kabi ochiladi (oflayn ham ochiladi) |
 | **Telegram** | Mini App — MainButton, BackButton, haptik, Telegram mavzusi, `addToHomeScreen` |
 
+## Imkoniyatlar (v2 — bozor tahlili asosida)
+
+- **Olamlar (seriyalar)** — personajlar, uslub, diktor va musiqa bir marta saqlanadi; «Keyingi epizod» bir tugmada
+- **Shablonlar** — 14 ta o'zbekcha shablon: ertaklar, darslar, biznes reklama, bayramlar, tarix, seriyalar
+- **6 qadamli yaratish** — g'oya yoki o'z ssenariyingiz → ssenariy (tahrir, AI bilan tuzatish, qo'shish/o'chirish/tartib) → personajlar → diktor, musiqa, subtitr → storyboard → natija
+- **Format** 16:9 / 9:16 / 1:1, **6 uslub**, 1–15 daqiqa
+- **Halol narx**: 1 kredit = 1 000 so'm, uch rejim (Tejamkor ≈18, Aralash ≈51, To'liq ≈84 kredit/daqiqa), narx render oldidan; har sahnada birinchi qayta yaratish bepul
+- **Kredit tarixi** va **bir tugmada obunani bekor qilish** (Profil)
+- Natijada: sifat tanlash, ssenariyni yuklab olish, post matni (AI), Telegram'ga ulashish
+
 ## Holat: demo rejim
 
 Interfeys to'liq ishlaydi, lekin quyidagilar **egasining roziligi / shartnomasi** talab qilgani uchun hali ulanmagan:

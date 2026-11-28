@@ -1,8 +1,10 @@
 import { useState } from 'react'
-import { Coins, Download, Monitor, Moon, Send, Smartphone, Sun, Trash2, User, ChevronRight, Share, PlusSquare } from 'lucide-react'
+import { Coins, Download, Monitor, Moon, Send, Smartphone, Sun, Trash2, User, ChevronRight, Share, PlusSquare, History, XCircle } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { navigate } from '../lib/router'
-import { PLAN_LIMITS, type Theme } from '../lib/types'
+import { type Theme } from '../lib/types'
+import { planInfo } from '../lib/pricing'
+import { fmtDate } from '../lib/format'
 import { BOT_URL, getTg, haptic, isTelegram, openExternal } from '../lib/telegram'
 import { isIOS, useInstall } from '../lib/pwa'
 import { Button, ConfirmDialog, Modal } from '../components/ui'
@@ -14,7 +16,9 @@ const THEMES: { id: Theme; label: string; icon: typeof Sun }[] = [
 ]
 
 export function Profile() {
-  const { state, setName, setTheme, reset, toast } = useStore()
+  const { state, setName, setTheme, setPlan, reset, toast } = useStore()
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [showAll, setShowAll] = useState(false)
   const install = useInstall()
   const [name, setLocalName] = useState(state.name)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -53,7 +57,7 @@ export function Profile() {
       <section className="rounded-2xl bg-surface border border-line p-5">
         <div className="flex items-center gap-4">
           <span className="w-14 h-14 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-xl font-bold shrink-0">
-            {(state.name || tgUser?.first_name || '?').charAt(0).toUpperCase() || <User aria-hidden />}
+            {(state.name || tgUser?.first_name || '').charAt(0).toUpperCase() || <User aria-hidden />}
           </span>
           <div className="min-w-0">
             <p className="font-semibold truncate">{state.name || tgUser?.first_name || 'Mehmon'}</p>
@@ -93,7 +97,7 @@ export function Profile() {
             <Coins size={19} aria-hidden />
           </span>
           <span className="flex-1">
-            <span className="block font-medium">Tarif: {PLAN_LIMITS[state.plan].name}</span>
+            <span className="block font-medium">Tarif: {planInfo(state.plan).name}</span>
             <span className="block text-sm text-muted">Balans: {state.credits} kredit</span>
           </span>
           <ChevronRight size={18} className="text-faint" aria-hidden />
@@ -143,6 +147,45 @@ export function Profile() {
         </div>
       </section>
 
+      {state.plan !== 'free' && (
+        <section className="rounded-2xl bg-surface border border-line p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="font-medium">Obuna: {planInfo(state.plan).name}</p>
+            <p className="text-sm text-muted">Bekor qilsangiz, qolgan kreditlaringiz saqlanib qoladi.</p>
+          </div>
+          <Button variant="secondary" className="text-rose-600" onClick={() => setConfirmCancel(true)}>
+            <XCircle size={16} aria-hidden /> Obunani bekor qilish
+          </Button>
+        </section>
+      )}
+
+      <section className="rounded-2xl bg-surface border border-line p-5" data-testid="ledger">
+        <p className="font-medium flex items-center gap-2">
+          <History size={17} aria-hidden /> Kredit tarixi
+        </p>
+        <p className="text-sm text-muted mt-1">Har bir kredit qayerga ketgani — shaffof.</p>
+        <ul className="mt-3 divide-y divide-line">
+          {(showAll ? state.ledger : state.ledger.slice(0, 6)).map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+              <span className="min-w-0">
+                <span className="block truncate">{e.note}</span>
+                <span className="block text-xs text-muted">{fmtDate(e.ts)}</span>
+              </span>
+              <span className={`font-bold tabular-nums shrink-0 ${e.delta >= 0 ? 'text-emerald-600' : 'text-ink'}`}>
+                {e.delta >= 0 ? '+' : ''}
+                {e.delta}
+              </span>
+            </li>
+          ))}
+          {state.ledger.length === 0 && <li className="py-3 text-sm text-muted">Hali harakatlar yo'q.</li>}
+        </ul>
+        {state.ledger.length > 6 && (
+          <button type="button" className="mt-2 text-sm font-semibold text-brand-600" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? 'Kamroq' : `Hammasi (${state.ledger.length})`}
+          </button>
+        )}
+      </section>
+
       <section className="rounded-2xl bg-surface border border-line p-5">
         <p className="font-medium">Ma'lumotlar</p>
         <p className="text-sm text-muted mt-1">Demo rejimida loyihalar faqat shu qurilmada saqlanadi.</p>
@@ -152,6 +195,19 @@ export function Profile() {
       </section>
 
       <p className="text-center text-xs text-faint pb-4">Sahna AI · v1.0 · United IT Clubs</p>
+
+      <ConfirmDialog
+        open={confirmCancel}
+        title="Obunani bekor qilish"
+        text="Obuna bekor qilinadi va keyingi oy to'lov olinmaydi. Mavjud kreditlaringiz o'zingizda qoladi."
+        confirmText="Ha, bekor qilish"
+        danger
+        onConfirm={() => {
+          setPlan('free')
+          toast('Obuna bekor qilindi', 'success')
+        }}
+        onClose={() => setConfirmCancel(false)}
+      />
 
       <ConfirmDialog
         open={confirmReset}

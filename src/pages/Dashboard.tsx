@@ -3,7 +3,9 @@ import { Coins, Plus, Search, Play, MoreHorizontal, Film, Clock, PenLine, Copy, 
 import { useStore } from '../lib/store'
 import { navigate } from '../lib/router'
 import { fmtDate } from '../lib/format'
-import { PLAN_LIMITS, gradient, type Project } from '../lib/types'
+import { type Project } from '../lib/types'
+import { planInfo } from '../lib/pricing'
+import { SceneArt } from '../components/SceneArt'
 import { uid } from '../lib/scriptGen'
 import { getTg, haptic } from '../lib/telegram'
 import { exportScript, shareToTelegram } from '../lib/share'
@@ -75,15 +77,14 @@ export function Dashboard() {
       id: uid(),
       title: `${p.title} (nusxa)`.slice(0, 80),
       status: 'draft',
-      step: Math.min(p.step, 3),
+      step: Math.min(p.step, 4),
       cost: 0,
       startedAt: undefined,
       renderMs: undefined,
       createdAt: Date.now(),
-      scenes: p.scenes.map((s) => ({ ...s, id: uid() })),
+      scenes: p.scenes.map((s) => ({ ...s, id: uid(), regens: 0 })),
       characters: p.characters.map((c) => ({ ...c, id: uid() })),
     }
-    if (copy.step === 4) copy.step = 3
     upsertProject(copy)
     toast('Nusxa yaratildi — qoralamalarda', 'success')
   }
@@ -122,7 +123,7 @@ export function Dashboard() {
             <Clock size={15} aria-hidden /> Daqiqa
           </p>
           <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold">{totalMin}</p>
-          <p className="mt-2 text-xs sm:text-sm text-muted truncate">Tarif: {PLAN_LIMITS[state.plan].name}</p>
+          <p className="mt-2 text-xs sm:text-sm text-muted truncate">Tarif: {planInfo(state.plan).name}</p>
         </div>
       </div>
 
@@ -171,16 +172,20 @@ export function Dashboard() {
               return (
                 <div key={p.id} className="relative rounded-2xl bg-surface border border-line hover:shadow-md transition" data-testid="project-card">
                   <button type="button" onClick={() => open(p)} className="block w-full text-left" aria-label={`${p.title} — ${LABEL[st]}`}>
-                    <div className={`relative aspect-video rounded-t-2xl bg-gradient-to-br ${gradient(i)} grid place-items-center`}>
+                    <div className="relative aspect-video rounded-t-2xl overflow-hidden grid place-items-center">
+                      <SceneArt seed={(p.scenes[0]?.look ?? i) + i} initials={p.characters.map((c) => c.name.charAt(0))} className="absolute inset-0" />
                       {st === 'ready' && (
                         <span className="w-11 h-11 rounded-full bg-white/85 grid place-items-center">
                           <Play size={18} className="ml-0.5 text-stone-800" fill="currentColor" aria-hidden />
                         </span>
                       )}
                       {st === 'processing' && <span className="text-xs font-semibold bg-white/85 text-stone-800 px-2.5 py-1 rounded-full">{pr}% tayyor</span>}
-                      {st === 'draft' && <span className="text-xs font-semibold bg-white/85 text-stone-800 px-2.5 py-1 rounded-full">{p.step + 1}/5 qadam</span>}
+                      {st === 'draft' && <span className="text-xs font-semibold bg-white/85 text-stone-800 px-2.5 py-1 rounded-full">{p.step + 1}/6 qadam</span>}
                       <span className={`absolute top-2.5 left-2.5 text-xs font-semibold px-2 py-0.5 rounded-full ${BADGE[st]}`}>{LABEL[st]}</span>
-                      <span className="absolute bottom-2.5 right-2.5 text-xs font-semibold bg-black/55 text-white px-2 py-0.5 rounded-md">{p.duration}:00</span>
+                      <span className="absolute bottom-2.5 right-2.5 text-xs font-semibold bg-black/55 text-white px-2 py-0.5 rounded-md">{p.duration}:00 · {p.format}</span>
+                      {p.worldId && (
+                        <span className="absolute top-2.5 right-2.5 text-xs font-semibold bg-brand-600 text-white px-2 py-0.5 rounded-full">{p.episode ?? 1}-qism</span>
+                      )}
                     </div>
                     <div className="p-4 pr-12">
                       <p className="font-semibold truncate">{p.title}</p>
@@ -252,7 +257,7 @@ export function Dashboard() {
       <Modal open={!!viewed} onClose={() => setViewing(null)} title={viewed?.title} wide>
         {viewed && (
           <>
-            <VideoPreview scenes={viewed.scenes} title={viewed.title} autoPlay />
+            <VideoPreview scenes={viewed.scenes} title={viewed.title} format={viewed.format} initials={viewed.characters.map((c) => c.name.charAt(0))} watermark={state.plan === 'free'} autoPlay />
             <p className="mt-3 text-sm text-muted">
               {viewed.duration} daqiqa · {viewed.style} · {viewed.language} tilida · {fmtDate(viewed.createdAt)}
             </p>

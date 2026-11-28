@@ -1,44 +1,60 @@
 import { useMemo, useState } from 'react'
 import {
-  Sparkles, Play, PenLine, Users, Layers, Download, GraduationCap, Heart, Briefcase, Video, ChevronDown, Star, Send, ShieldCheck,
+  Sparkles, Play, PenLine, Users, Layers, Download, GraduationCap, Heart, Briefcase, Video, ChevronDown, Send, ShieldCheck, Globe2, Eye,
+  RefreshCw, Wand2, Captions, Smartphone, Check, X, ArrowRight,
 } from 'lucide-react'
 import { EXAMPLES, exampleScenes, type Example } from '../lib/examples'
-import { gradient } from '../lib/types'
+import { TEMPLATES } from '../lib/templates'
 import { navigate } from '../lib/router'
 import { haptic, openExternal, BOT_URL, BOT_USERNAME } from '../lib/telegram'
+import { START_CREDITS } from '../lib/pricing'
 import { Button, Modal, SectionTitle } from '../components/ui'
 import { VideoPreview } from '../components/VideoPreview'
+import { SceneArt } from '../components/SceneArt'
 
 const steps = [
-  { icon: PenLine, t: "G'oya yozing", d: "Bir-ikki gap bilan nima haqida video kerakligini ayting." },
-  { icon: Users, t: 'Ssenariy va personajlar', d: 'AI ssenariy yozadi va qahramonlarni chizib beradi.' },
-  { icon: Layers, t: 'Sahnalarni tasdiqlang', d: "Har bir sahnani ko'rib, xohlasangiz o'zgartiring." },
-  { icon: Download, t: 'Tayyor videoni oling', d: "O'zbekcha ovoz va musiqa bilan MP4 formatda." },
+  { icon: PenLine, t: "G'oya yoki shablon", d: "Bir gap yozing, o'z ssenariyingizni qo'ying yoki tayyor shablonni tanlang." },
+  { icon: Users, t: 'Ssenariy va personajlar', d: 'AI sahnalarni yozadi, qahramonlarni chizadi va ovoz beradi.' },
+  { icon: Layers, t: 'Storyboard — narx bilan', d: "Kadrlarni ko'rasiz, rejimni tanlaysiz, aniq narxni bilasiz." },
+  { icon: Download, t: 'Tayyor video', d: "O'zbekcha ovoz, musiqa va subtitr bilan — Telegram'ga bir tugmada." },
+]
+
+const features = [
+  { icon: Globe2, t: 'Olamlar (seriyalar)', d: "Personajlar va uslub bir marta saqlanadi — har epizodda qahramon bir xil ko'rinadi." },
+  { icon: Eye, t: 'Narx oldindan', d: "Render boshlanishidan oldin aniq narx so'mda. Kutilmagan yechimlar yo'q." },
+  { icon: RefreshCw, t: 'Bepul qayta yaratish', d: 'Har sahnada birinchi qayta yaratish bepul. Xato chiqsa — kredit qaytadi.' },
+  { icon: Wand2, t: 'AI bilan tuzatish', d: "«Bu yerda Ali kulsin» deb yozing — sahna qayta yoziladi." },
+  { icon: Captions, t: "O'zbekcha ovoz va subtitr", d: "Diktor, personaj ovozlari va subtitrlar o'zbek, rus, ingliz tillarida." },
+  { icon: Smartphone, t: "Telegram va telefon", d: "Telegram ichida, iPhone va Android'da ilova sifatida ishlaydi." },
 ]
 
 const uses = [
-  { icon: GraduationCap, t: "O'qituvchilar", d: 'Darslarni qiziqarli multfilmga aylantiring', idea: "Boshlang'ich sinf o'quvchilari uchun kasrlar haqida dars" },
-  { icon: Heart, t: 'Ota-onalar', d: 'Farzandingiz uchun shaxsiy ertaklar', idea: "Zarina ismli qiz va uning kuchukchasi haqida ertak" },
-  { icon: Briefcase, t: 'Biznes', d: 'Arzon va tez reklama roliklari', idea: "Oilaviy kafemiz haqida reklama" },
-  { icon: Video, t: 'Blogerlar', d: 'YouTube va Telegram uchun kontent', idea: "Samarqand afsonalari haqida qiziqarli hikoya" },
+  { icon: GraduationCap, t: "O'qituvchilar", d: 'Darslarni qiziqarli multfilmga aylantiring', idea: "Boshlang'ich sinf o'quvchilari uchun kasrlar haqida qiziqarli dars" },
+  { icon: Heart, t: 'Ota-onalar', d: 'Farzandingiz ismi bilan ertaklar', idea: 'Zarina ismli qiz va uning kuchukchasi haqida ertak' },
+  { icon: Briefcase, t: 'Biznes', d: 'Arzon va tez reklama roliklari', idea: 'Oilaviy kafemiz haqida reklama' },
+  { icon: Video, t: 'Blogerlar', d: 'YouTube va Telegram uchun seriyalar', idea: 'Samarqand afsonalari haqida qiziqarli hikoya' },
 ]
 
-const reviews = [
-  { n: 'Dilnoza', r: "Boshlang'ich sinf o'qituvchisi", t: 'Bolalar darsni endi intiqlik bilan kutishadi. Bir kechada 3 ta mavzuga multfilm tayyorladim.' },
-  { n: 'Jasur', r: 'Novvoyxona egasi', t: "Reklama uchun studiyaga katta pul berardim. Bu yerda bir necha daqiqada tayyor bo'ldi." },
-  { n: 'Malika', r: 'Ona, 2 farzand', t: "Qizimning ismi bilan ertak yasadim — u buni har kuni qayta ko'radi." },
+const compare: [string, boolean, boolean][] = [
+  ['Aniq narx render oldidan', true, false],
+  ['Xato sahna uchun pul olinmaydi', true, false],
+  ['Bir tugmada obunani bekor qilish', true, false],
+  ["Tabiiy o'zbekcha ovoz va o'zbek ertaklari", true, false],
+  ['Telegram ichida ishlash, Click/Payme', true, false],
+  ['Seriya uchun saqlanadigan personajlar', true, true],
 ]
 
 const faqs = [
   { q: 'Video tayyorlash qancha vaqt oladi?', a: "Qisqa videolar 5–15 daqiqada, 10 daqiqalik multfilm taxminan 1 soatda tayyor bo'ladi. Tayyor bo'lganda Telegram orqali xabar beramiz." },
-  { q: "O'zbek tilida ovoz bormi?", a: 'Ha. Bola, ayol, erkak va qariya ovozlari bor. Rus va ingliz tillarida ham tayyorlash mumkin.' },
+  { q: 'Narx qanday hisoblanadi?', a: "1 kredit = 1 000 so'm. Storyboard bosqichida har sahna narxini ko'rasiz va rejimni tanlaysiz: «Tejamkor» ≈ 18 000 so'm/daqiqa, «To'liq animatsiya» ≈ 84 000 so'm/daqiqa." },
+  { q: 'Natija yoqmasa nima bo\'ladi?', a: "Har sahnada birinchi qayta yaratish bepul. Texnik xato bo'lsa, kredit to'liq qaytariladi." },
   { q: "Videoni sotsam yoki reklamada ishlatsam bo'ladimi?", a: '«Studiya» tarifida tijorat maqsadida ishlatish huquqi beriladi.' },
-  { q: "Qanday to'layman?", a: "Click, Payme, Uzum yoki Humo/Visa kartasi orqali. Obunani istalgan vaqtda bekor qilish mumkin." },
-  { q: 'Telefonda ishlaydimi?', a: "Ha. Sahna AI Telegram ichida, iPhone va Android'da ishlaydi — profil sahifasidan ilovani bosh ekranga o'rnatib olishingiz mumkin." },
+  { q: "Qanday to'layman va qanday bekor qilaman?", a: "Click, Payme, Uzum yoki Humo/Visa orqali. Obunani Profil sahifasida bir tugma bilan bekor qilasiz." },
+  { q: 'Telefonda ishlaydimi?', a: "Ha. Sahna AI Telegram ichida, iPhone va Android'da ishlaydi — Profil sahifasidan bosh ekranga o'rnatib olishingiz mumkin." },
 ]
 
 export function startWithIdea(idea: string) {
-  const q = idea.trim() ? `?idea=${encodeURIComponent(idea.trim().slice(0, 500))}` : ''
+  const q = idea.trim() ? `?idea=${encodeURIComponent(idea.trim().slice(0, 500))}` : `?new=${Date.now()}`
   navigate(`/create${q}`)
 }
 
@@ -48,61 +64,62 @@ export function Landing() {
   const [preview, setPreview] = useState<{ ex: Example; seed: number } | null>(null)
   const [info, setInfo] = useState<'privacy' | 'contact' | null>(null)
   const previewScenes = useMemo(() => (preview ? exampleScenes(preview.ex) : []), [preview])
+  const heroScenes = useMemo(() => exampleScenes(EXAMPLES[0]), [])
 
   return (
     <div>
       {/* Hero */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 sm:pt-20 pb-14 text-center">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 px-3 py-1 rounded-full">
-          <Sparkles size={13} aria-hidden /> O'zbek tilidagi AI multfilm studiyasi
-        </span>
-        <h1 className="mt-5 text-[2.1rem] leading-[1.1] sm:text-5xl md:text-6xl font-extrabold tracking-tight">
-          G'oyangizni <span className="text-brand-600">multfilmga</span>
-          <br className="hidden sm:block" /> aylantiring
-        </h1>
-        <p className="mt-4 sm:mt-5 text-base sm:text-lg text-muted max-w-2xl mx-auto">
-          Ssenariy, personajlar, ovoz va montaj — hammasini sun'iy intellekt bajaradi. O'zbek tilida.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            haptic('tap')
-            startWithIdea(idea)
-          }}
-          className="mt-7 max-w-2xl mx-auto bg-surface border border-line shadow-sm rounded-2xl p-2 flex flex-col sm:flex-row gap-2"
-        >
-          <label htmlFor="hero-idea" className="sr-only">
-            Qanday video yaratmoqchisiz?
-          </label>
-          <input
-            id="hero-idea"
-            value={idea}
-            maxLength={500}
-            onChange={(e) => setIdea(e.target.value)}
-            placeholder="Masalan: Bolalar uchun halol mehnat haqida ertak"
-            className="flex-1 min-w-0 px-4 py-3 rounded-xl outline-none text-[15px] bg-transparent placeholder:text-faint"
-          />
-          <button type="submit" className="bg-brand-600 hover:opacity-90 text-white font-semibold px-6 py-3 rounded-xl flex items-center justify-center gap-2 transition">
-            <Sparkles size={17} aria-hidden /> Bepul boshlash
-          </button>
-        </form>
-        <p className="mt-3 text-sm text-muted flex items-center justify-center gap-1.5">
-          <ShieldCheck size={15} className="text-emerald-600" aria-hidden /> Karta kerak emas · Birinchi video bepul
-        </p>
-
-        <div className="mt-10 relative max-w-4xl mx-auto">
-          <button
-            type="button"
-            onClick={() => setPreview({ ex: EXAMPLES[0], seed: 1 })}
-            className={`relative w-full aspect-video rounded-3xl bg-gradient-to-br ${gradient(1)} shadow-xl shadow-brand-600/10 grid place-items-center overflow-hidden group`}
-            aria-label="Namuna videoni ko'rish"
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-16 pb-12 grid lg:grid-cols-[1.05fr_1fr] gap-10 items-center overflow-x-clip">
+        <div className="text-center lg:text-left">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 bg-brand-50 border border-brand-100 px-3 py-1 rounded-full">
+            <Sparkles size={13} aria-hidden /> O'zbek tilidagi AI multfilm studiyasi
+          </span>
+          <h1 className="mt-5 text-[2.1rem] leading-[1.08] sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight">
+            G'oyangizni <span className="text-brand-600">multfilmga</span> aylantiring
+          </h1>
+          <p className="mt-4 text-base sm:text-lg text-muted max-w-xl mx-auto lg:mx-0">
+            Ssenariy, personajlar, ovoz va montaj — hammasini sun'iy intellekt bajaradi. Narxni oldindan bilasiz.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              haptic('tap')
+              startWithIdea(idea)
+            }}
+            className="mt-7 max-w-xl mx-auto lg:mx-0 bg-surface border border-line shadow-sm rounded-2xl p-2 flex flex-col sm:flex-row gap-2"
           >
-            <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent" />
-            <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/90 grid place-items-center shadow-lg group-hover:scale-105 transition">
-              <Play className="text-brand-600 ml-1" size={30} fill="currentColor" />
+            <label htmlFor="hero-idea" className="sr-only">
+              Qanday video yaratmoqchisiz?
+            </label>
+            <input
+              id="hero-idea"
+              value={idea}
+              maxLength={500}
+              onChange={(e) => setIdea(e.target.value)}
+              placeholder="Masalan: halol mehnat haqida ertak"
+              className="flex-1 min-w-0 px-4 py-3 rounded-xl outline-none text-[15px] bg-transparent placeholder:text-faint"
+            />
+            <button type="submit" className="bg-brand-600 hover:opacity-90 text-white font-semibold px-6 py-3 rounded-xl flex items-center justify-center gap-2 transition">
+              <Sparkles size={17} aria-hidden /> Bepul boshlash
+            </button>
+          </form>
+          <div className="mt-3 flex flex-wrap items-center justify-center lg:justify-start gap-x-4 gap-y-1 text-sm text-muted">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck size={15} className="text-emerald-600" aria-hidden /> {START_CREDITS} ta bepul kredit
             </span>
-            <span className="absolute bottom-4 left-5 text-white font-semibold text-sm sm:text-base drop-shadow">Namuna: «Ali va halol mehnat» · 3 daqiqa</span>
-          </button>
+            <span className="flex items-center gap-1.5">
+              <Check size={15} className="text-emerald-600" aria-hidden /> Karta kerak emas
+            </span>
+            <button type="button" onClick={() => navigate('/templates')} className="flex items-center gap-1 text-brand-600 font-semibold">
+              Shablonlarni ko'rish <ArrowRight size={14} aria-hidden />
+            </button>
+          </div>
+        </div>
+        <div className="relative">
+          <div className="absolute -inset-6 bg-brand-600/10 blur-3xl rounded-full" aria-hidden />
+          <div className="relative" data-testid="hero-player">
+            <VideoPreview scenes={heroScenes} title="Ali va halol mehnat · namuna" initials={['A', 'M', 'B']} />
+          </div>
         </div>
       </section>
 
@@ -127,9 +144,59 @@ export function Landing() {
         </div>
       </section>
 
+      {/* Features */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+        <SectionTitle title="Dunyodagi eng yaxshi g'oyalar — o'zbekcha" sub="Xalqaro platformalardagi eng kuchli imkoniyatlar va foydalanuvchilar shikoyat qilgan kamchiliklarsiz" />
+        <div className="mt-9 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {features.map((f) => (
+            <div key={f.t} className="rounded-2xl bg-surface border border-line p-5">
+              <span className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 grid place-items-center">
+                <f.icon size={19} aria-hidden />
+              </span>
+              <p className="mt-3 font-semibold">{f.t}</p>
+              <p className="mt-1 text-sm text-muted leading-relaxed">{f.d}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Templates strip */}
+      <section className="bg-surface border-y border-line">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Tayyor shablonlar</h2>
+              <p className="text-muted mt-1">Ertaklar, darslar, reklama, bayramlar va tarix</p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => navigate('/templates')}>
+              Hammasi <ArrowRight size={14} aria-hidden />
+            </Button>
+          </div>
+          <div className="mt-6 flex gap-3 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1">
+            {TEMPLATES.slice(0, 8).map((t) => (
+              <button
+                type="button"
+                key={t.id}
+                onClick={() => navigate(`/create?template=${encodeURIComponent(t.id)}`)}
+                className="shrink-0 w-44 text-left rounded-2xl border border-line overflow-hidden bg-bg hover:shadow-md transition"
+                data-testid="landing-template"
+              >
+                <SceneArt seed={t.g * 5 + 2} className="aspect-[4/3]" />
+                <div className="p-3">
+                  <p className="text-sm font-semibold leading-tight line-clamp-2">{t.title}</p>
+                  <p className="text-xs text-muted mt-1">
+                    {t.cat} · {t.duration} daq
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Gallery */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
-        <SectionTitle title="Sahna AI'da yaratilgan" sub="Namunani bosing — ko'ring va shunga o'xshashini yarating" />
+        <SectionTitle title="Namunalar" sub="Bosing — ko'ring va shunga o'xshashini yarating" />
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {EXAMPLES.map((e, i) => (
             <button
@@ -139,8 +206,9 @@ export function Landing() {
               className="group text-left rounded-2xl bg-surface border border-line overflow-hidden hover:shadow-md transition"
               data-testid="example-card"
             >
-              <div className={`relative aspect-video bg-gradient-to-br ${gradient(i)} grid place-items-center`}>
-                <span className="w-12 h-12 rounded-full bg-white/85 grid place-items-center group-hover:scale-110 transition">
+              <div className="relative aspect-video grid place-items-center">
+                <SceneArt seed={i * 4 + 1} className="absolute inset-0" />
+                <span className="relative w-12 h-12 rounded-full bg-white/85 grid place-items-center group-hover:scale-110 transition">
                   <Play size={20} className="text-stone-800 ml-0.5" fill="currentColor" aria-hidden />
                 </span>
                 <span className="absolute bottom-2.5 right-2.5 text-xs font-semibold bg-black/55 text-white px-2 py-0.5 rounded-md">{e.dur}</span>
@@ -154,52 +222,47 @@ export function Landing() {
         </div>
       </section>
 
-      {/* Use cases */}
+      {/* Compare */}
       <section className="bg-surface border-y border-line">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
-          <SectionTitle title="Kimlar uchun?" sub="O'zingizga mosini tanlang — g'oya tayyor holda ochiladi" />
-          <div className="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {uses.map((u) => (
-              <button
-                type="button"
-                key={u.t}
-                onClick={() => {
-                  haptic('tap')
-                  startWithIdea(u.idea)
-                }}
-                className="text-center rounded-2xl p-4 sm:p-6 border border-line hover:border-brand-200 hover:bg-brand-50/40 transition"
-              >
-                <span className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 grid place-items-center">
-                  <u.icon size={22} aria-hidden />
-                </span>
-                <p className="mt-3 font-semibold">{u.t}</p>
-                <p className="mt-1 text-xs sm:text-sm text-muted">{u.d}</p>
-              </button>
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
+          <SectionTitle title="Nega Sahna AI?" sub="Xalqaro platformalar foydalanuvchilarining eng ko'p shikoyatlari asosida" />
+          <div className="mt-8 rounded-2xl border border-line overflow-hidden" role="table" aria-label="Taqqoslash">
+            <div className="grid grid-cols-[1fr_88px_88px] sm:grid-cols-[1fr_120px_120px] bg-sunken text-xs sm:text-sm font-semibold" role="row">
+              <span className="p-3" role="columnheader">Imkoniyat</span>
+              <span className="p-3 text-center text-brand-700" role="columnheader">Sahna AI</span>
+              <span className="p-3 text-center text-muted" role="columnheader">Odatiy platformalar</span>
+            </div>
+            {compare.map(([t, a, b]) => (
+              <div key={t} className="grid grid-cols-[1fr_88px_88px] sm:grid-cols-[1fr_120px_120px] border-t border-line text-sm" role="row">
+                <span className="p-3" role="cell">{t}</span>
+                <span className="p-3 grid place-items-center" role="cell">{a ? <Check className="text-emerald-600" size={18} aria-label="Bor" /> : <X className="text-faint" size={18} aria-label="Yo'q" />}</span>
+                <span className="p-3 grid place-items-center" role="cell">{b ? <Check className="text-emerald-600" size={18} aria-label="Bor" /> : <X className="text-faint" size={18} aria-label="Yo'q" />}</span>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Reviews */}
+      {/* Use cases */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
-        <SectionTitle title="Foydalanuvchilar fikri" />
-        <div className="mt-9 grid md:grid-cols-3 gap-4">
-          {reviews.map((r) => (
-            <figure key={r.n} className="rounded-2xl bg-surface border border-line p-6">
-              <div className="flex gap-0.5 text-amber-400" aria-label="5 yulduz">
-                {[0, 1, 2, 3, 4].map((k) => (
-                  <Star key={k} size={15} fill="currentColor" aria-hidden />
-                ))}
-              </div>
-              <blockquote className="mt-3 leading-relaxed">«{r.t}»</blockquote>
-              <figcaption className="mt-5 flex items-center gap-3">
-                <span className="w-10 h-10 rounded-full bg-brand-100 text-brand-700 font-bold grid place-items-center">{r.n[0]}</span>
-                <span>
-                  <span className="block font-semibold text-sm">{r.n}</span>
-                  <span className="block text-xs text-muted">{r.r}</span>
-                </span>
-              </figcaption>
-            </figure>
+        <SectionTitle title="Kimlar uchun?" sub="O'zingizga mosini tanlang — g'oya tayyor holda ochiladi" />
+        <div className="mt-9 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {uses.map((u) => (
+            <button
+              type="button"
+              key={u.t}
+              onClick={() => {
+                haptic('tap')
+                startWithIdea(u.idea)
+              }}
+              className="text-center rounded-2xl p-4 sm:p-6 border border-line bg-surface hover:border-brand-200 hover:bg-brand-50/40 transition"
+            >
+              <span className="mx-auto w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 grid place-items-center">
+                <u.icon size={22} aria-hidden />
+              </span>
+              <p className="mt-3 font-semibold">{u.t}</p>
+              <p className="mt-1 text-xs sm:text-sm text-muted">{u.d}</p>
+            </button>
           ))}
         </div>
       </section>
@@ -234,7 +297,7 @@ export function Landing() {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
         <div className="rounded-3xl bg-brand-600 text-white p-8 sm:p-12 text-center">
           <h2 className="text-2xl sm:text-3xl font-bold">Birinchi multfilmingizni bugun yarating</h2>
-          <p className="mt-2 text-white/80">Bepul. Bir necha daqiqada. O'zbek tilida.</p>
+          <p className="mt-2 text-white/80">{START_CREDITS} ta bepul kredit. Bir necha daqiqada. O'zbek tilida.</p>
           <button
             type="button"
             onClick={() => startWithIdea('')}
@@ -293,7 +356,7 @@ export function Landing() {
         </div>
       </Modal>
       <Modal open={info === 'contact'} onClose={() => setInfo(null)} title="Aloqa">
-        <p className="text-sm text-muted">Savol va takliflaringiz bo'lsa, Telegram orqali yozing — tez javob beramiz.</p>
+        <p className="text-sm text-muted">Savol va takliflaringiz bo'lsa, Telegram orqali yozing — o'zbek tilida jonli javob beramiz.</p>
         <Button className="w-full mt-4" onClick={() => openExternal(BOT_URL)}>
           <Send size={16} aria-hidden /> Telegram'da yozish
         </Button>

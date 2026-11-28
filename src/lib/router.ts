@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Route = '/' | '/create' | '/videos' | '/pricing' | '/profile'
-export const ROUTES: Route[] = ['/', '/create', '/videos', '/pricing', '/profile']
+export type Route = '/' | '/create' | '/videos' | '/templates' | '/worlds' | '/pricing' | '/profile'
+export const ROUTES: Route[] = ['/', '/create', '/videos', '/templates', '/worlds', '/pricing', '/profile']
 
 export function parse(pathname: string): Route {
   const p = (pathname.replace(/\/+$/, '') || '/') as Route

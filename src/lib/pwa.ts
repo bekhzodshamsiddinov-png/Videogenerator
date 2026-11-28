@@ -49,7 +49,7 @@ export function useInstall() {
 }
 
 export function registerSW() {
-  if (!('serviceWorker' in navigator) || !import.meta.env.PROD) return
+  if (!('serviceWorker' in navigator) || !(import.meta as unknown as { env?: { PROD?: boolean } }).env?.PROD) return
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {})
   })

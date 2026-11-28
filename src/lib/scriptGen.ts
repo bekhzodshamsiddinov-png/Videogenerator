@@ -105,7 +105,8 @@ export function sceneCount(duration: number) {
   if (duration <= 1) return 4
   if (duration <= 3) return 5
   if (duration <= 5) return 6
-  return 8
+  if (duration <= 10) return 8
+  return 10
 }
 
 export function generateCharacters(idea: string, audience: Audience, seed = 0): Character[] {
@@ -133,22 +134,42 @@ export function generateScript(idea: string, type: VideoType, duration: number, 
   for (let i = 0; i < n; i++) {
     const beat = arc[Math.min(arc.length - 1, Math.floor((i / n) * arc.length))]
     const { action, line } = beat(hero, topic, helper, elder)
-    scenes.push({ id: uid(), place: places[i % places.length], action, line })
+    scenes.push({ id: uid(), place: places[i % places.length], action, line, look: i + seed, regens: 0 })
   }
   return scenes
 }
 
-/** Kredit narxi: to'liq animatsiya soniyasiga 0.5, "rasm + harakat" 0.12 kredit */
-export function sceneCost(duration: number, scenes: number, animated: boolean) {
-  const secs = (duration * 60) / Math.max(1, scenes)
-  return Math.max(1, Math.ceil(secs * (animated ? 0.5 : 0.12)))
+/** Foydalanuvchining o'z ssenariysini sahnalarga bo'lish (bo'sh qator yoki "SAHNA" bo'yicha) */
+export function parseScript(text: string, max = 12): Scene[] {
+  const clean = text.replace(/\r/g, '').trim()
+  if (!clean) return []
+  let blocks = clean.split(/\n\s*\n|(?=^\s*sahna\s*\d+)/gim).map((b) => b.trim()).filter(Boolean)
+  if (blocks.length === 1) blocks = clean.split(/(?<=[.!?])\s+/).map((b) => b.trim()).filter(Boolean)
+  return blocks.slice(0, max).map((b, i) => {
+    const lines = b.split('\n').map((l) => l.trim()).filter(Boolean)
+    let place = ''
+    if (/^sahna\s*\d+/i.test(lines[0] ?? '')) place = lines.shift()!.replace(/^sahna\s*\d+[.:\-–—]?\s*/i, '').trim()
+    const dialog = lines.filter((l) => /^[\p{L}' ]{2,30}:\s/u.test(l))
+    const rest = lines.filter((l) => !dialog.includes(l))
+    return {
+      id: uid(),
+      place: (place || `Sahna ${i + 1}`).slice(0, 120),
+      action: (rest.join(' ') || dialog[0] || b).slice(0, 500),
+      line: (dialog.join(' ') || '').slice(0, 300),
+      look: i,
+      regens: 0,
+    }
+  })
 }
 
-export function totalCost(duration: number, anim: boolean[]) {
-  return anim.reduce((s, a) => s + sceneCost(duration, anim.length, a), 0)
+/** "AI bilan tuzatish" (demo): ko'rsatmani sahna tavsifiga qo'shadi; haqiqiy AI ulanganda shu funksiya almashtiriladi */
+export function reviseScene(scene: Scene, instruction: string): Scene {
+  const ins = instruction.trim().replace(/[.!]+$/, '')
+  if (!ins) return scene
+  const sentence = ins.charAt(0).toUpperCase() + ins.slice(1)
+  return { ...scene, action: `${scene.action.replace(/\s*$/, '')} ${sentence}.`.slice(0, 500), look: scene.look + 1 }
 }
 
-/** Standart aralash: har ikkinchi sahna animatsiya */
-export const defaultAnim = (n: number) => Array.from({ length: n }, (_, i) => i === 0 || i === n - 1 || i % 2 === 0)
-
-export const CREDIT_PRICE = 780 // so'm, 150 kreditlik paket bo'yicha taxminiy
+export function newScene(i: number): Scene {
+  return { id: uid(), place: `Yangi sahna ${i + 1}`, action: "Sahna tavsifini yozing.", line: '', look: i, regens: 0 }
+}

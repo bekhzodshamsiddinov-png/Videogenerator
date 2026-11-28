@@ -1,94 +1,135 @@
 import {
-  AUDIENCES, LANGUAGES, STYLES, VIDEO_TYPES, VOICES,
-  type AppState, type Character, type Plan, type Project, type Scene, type Theme,
+  AUDIENCES, FORMATS, LANGUAGES, MUSICS, NARRATORS, STYLES, VIDEO_TYPES, VOICES,
+  type AppState, type Character, type LedgerEntry, type Plan, type Project, type Scene, type Theme, type World,
 } from './types'
+import { START_CREDITS } from './pricing'
 
 export const STORAGE_KEY = 'sahna-ai:v1'
-export const START_CREDITS = 40
 
 export const initialState = (): AppState => ({
-  version: 1,
+  version: 2,
   name: '',
   credits: START_CREDITS,
   plan: 'free',
   theme: 'system',
+  onboarded: false,
   projects: [],
+  worlds: [],
+  ledger: [{ id: 'welcome', ts: Date.now(), delta: START_CREDITS, note: 'Xush kelibsiz bonusi' }],
 })
 
 const str = (v: unknown, max: number, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback)
 const num = (v: unknown, min: number, max: number, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
+const int = (v: unknown, min: number, max: number, fallback: number) => Math.round(num(v, min, max, fallback))
 const oneOf = <T extends string>(v: unknown, list: readonly T[], fallback: T): T =>
   typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : fallback
+const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null)
+const arr = <T,>(v: unknown, max: number, fn: (x: unknown, i: number) => T | null): T[] =>
+  Array.isArray(v) ? v.slice(0, max).map(fn).filter((x): x is T => x !== null) : []
 
-function sanitizeScene(v: unknown): Scene | null {
-  if (!v || typeof v !== 'object') return null
-  const s = v as Record<string, unknown>
-  const id = str(s.id, 64)
-  if (!id) return null
-  return { id, place: str(s.place, 120), action: str(s.action, 500), line: str(s.line, 300) }
+function sanitizeScene(v: unknown, i: number): Scene | null {
+  const s = obj(v)
+  const id = s && str(s.id, 64)
+  if (!s || !id) return null
+  return {
+    id,
+    place: str(s.place, 120),
+    action: str(s.action, 500),
+    line: str(s.line, 300),
+    look: int(s.look, 0, 10000, i),
+    regens: int(s.regens, 0, 100, 0),
+  }
 }
 
 function sanitizeCharacter(v: unknown): Character | null {
-  if (!v || typeof v !== 'object') return null
-  const c = v as Record<string, unknown>
-  const id = str(c.id, 64)
-  if (!id) return null
+  const c = obj(v)
+  const id = c && str(c.id, 64)
+  if (!c || !id) return null
   return {
     id,
-    name: str(c.name, 40, 'Qahramon'),
+    name: str(c.name, 40, 'Qahramon') || 'Qahramon',
     desc: str(c.desc, 200),
     voice: oneOf(c.voice, VOICES, 'Bola ovozi'),
-    look: Math.round(num(c.look, 0, 100, 0)),
+    look: int(c.look, 0, 10000, 0),
   }
 }
 
 export function sanitizeProject(v: unknown): Project | null {
-  if (!v || typeof v !== 'object') return null
-  const p = v as Record<string, unknown>
-  const id = str(p.id, 64)
-  if (!id) return null
-  const scenes = Array.isArray(p.scenes) ? p.scenes.slice(0, 20).map(sanitizeScene).filter((x): x is Scene => !!x) : []
-  const characters = Array.isArray(p.characters)
-    ? p.characters.slice(0, 8).map(sanitizeCharacter).filter((x): x is Character => !!x)
-    : []
+  const p = obj(v)
+  const id = p && str(p.id, 64)
+  if (!p || !id) return null
+  const scenes = arr(p.scenes, 20, sanitizeScene)
   const animRaw = Array.isArray(p.anim) ? p.anim : []
-  const anim = scenes.map((_, i) => animRaw[i] === true)
   const status = oneOf(p.status, ['draft', 'processing', 'ready'] as const, 'draft')
   return {
     id,
-    title: str(p.title, 80, 'Nomsiz loyiha') || 'Nomsiz loyiha',
+    title: str(p.title, 80) || 'Nomsiz loyiha',
     idea: str(p.idea, 1000),
     type: oneOf(p.type, VIDEO_TYPES, 'Multfilm'),
     style: oneOf(p.style, STYLES, '3D multfilm'),
-    duration: num(p.duration, 1, 10, 1),
+    format: oneOf(p.format, FORMATS.map((f) => f.id), '16:9'),
+    duration: int(p.duration, 1, 15, 1),
     audience: oneOf(p.audience, AUDIENCES, 'Bolalar'),
     language: oneOf(p.language, LANGUAGES, "O'zbek"),
+    scriptMode: oneOf(p.scriptMode, ['ai', 'own'] as const, 'ai'),
+    ownScript: str(p.ownScript, 6000),
+    narrator: oneOf(p.narrator, NARRATORS, "Diktor yo'q"),
+    music: oneOf(p.music, MUSICS, 'Quvnoq'),
+    subtitles: p.subtitles !== false,
     scenes,
-    characters,
-    anim,
-    step: Math.round(num(p.step, 0, 4, 0)),
+    characters: arr(p.characters, 8, sanitizeCharacter),
+    anim: scenes.map((_, i) => animRaw[i] === true),
+    step: int(p.step, 0, 5, 0),
     status,
-    cost: Math.round(num(p.cost, 0, 100000, 0)),
+    cost: int(p.cost, 0, 100000, 0),
     createdAt: num(p.createdAt, 0, 8.64e15, Date.now()),
     startedAt: status === 'draft' ? undefined : num(p.startedAt, 0, 8.64e15, Date.now()),
     renderMs: status === 'draft' ? undefined : num(p.renderMs, 1000, 600000, 12000),
+    worldId: str(p.worldId, 64) || undefined,
+    episode: typeof p.episode === 'number' ? int(p.episode, 1, 999, 1) : undefined,
+    templateId: str(p.templateId, 64) || undefined,
   }
+}
+
+export function sanitizeWorld(v: unknown): World | null {
+  const w = obj(v)
+  const id = w && str(w.id, 64)
+  if (!w || !id) return null
+  return {
+    id,
+    name: str(w.name, 60) || 'Nomsiz olam',
+    style: oneOf(w.style, STYLES, '3D multfilm'),
+    audience: oneOf(w.audience, AUDIENCES, 'Bolalar'),
+    narrator: oneOf(w.narrator, NARRATORS, "Diktor yo'q"),
+    music: oneOf(w.music, MUSICS, 'Quvnoq'),
+    characters: arr(w.characters, 8, sanitizeCharacter),
+    createdAt: num(w.createdAt, 0, 8.64e15, Date.now()),
+  }
+}
+
+function sanitizeLedger(v: unknown): LedgerEntry | null {
+  const e = obj(v)
+  const id = e && str(e.id, 64)
+  if (!e || !id) return null
+  return { id, ts: num(e.ts, 0, 8.64e15, Date.now()), delta: int(e.delta, -1e6, 1e6, 0), note: str(e.note, 120) }
 }
 
 export function sanitizeState(v: unknown): AppState {
   const base = initialState()
-  if (!v || typeof v !== 'object') return base
-  const s = v as Record<string, unknown>
+  const s = obj(v)
+  if (!s) return base
+  const v1 = s.version !== 2
   return {
-    version: 1,
+    version: 2,
     name: str(s.name, 40),
-    credits: Math.round(num(s.credits, 0, 1_000_000, base.credits)),
+    credits: int(s.credits, 0, 1_000_000, base.credits),
     plan: oneOf<Plan>(s.plan, ['free', 'creator', 'studio'], 'free'),
     theme: oneOf<Theme>(s.theme, ['system', 'light', 'dark'], 'system'),
-    projects: Array.isArray(s.projects)
-      ? s.projects.slice(0, 200).map(sanitizeProject).filter((x): x is Project => !!x)
-      : [],
+    onboarded: v1 ? true : s.onboarded === true,
+    projects: arr(s.projects, 200, sanitizeProject),
+    worlds: arr(s.worlds, 100, sanitizeWorld),
+    ledger: Array.isArray(s.ledger) ? arr(s.ledger, 200, sanitizeLedger) : base.ledger,
   }
 }
 

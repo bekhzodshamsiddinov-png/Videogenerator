@@ -79,3 +79,23 @@ export function speakSample(voice: string, text: string): boolean {
     return false
   }
 }
+
+const HOOKS = [
+  (t: string) => `«${t}» — yangi multfilmimiz! 🎬`,
+  (t: string) => `Farzandingiz bilan birga ko'ring: «${t}» ✨`,
+  (t: string) => `Bugungi hikoya: «${t}». Oxirigacha ko'ring! 👀`,
+]
+const TAGS: Record<string, string> = {
+  Multfilm: '#multfilm #ertak #bolalar',
+  'Kino uslubi': '#kino #hikoya #tarix',
+  "Ta'limiy": "#dars #ta'lim #maktab",
+  Reklama: '#reklama #aksiya #namangan',
+}
+
+/** Ijtimoiy tarmoq uchun post matni (demo; haqiqiy AI ulanganda almashtiriladi) */
+export function postText(p: Pick<Project, 'title' | 'type' | 'scenes' | 'language'>, seed = 0) {
+  const hook = HOOKS[((seed % HOOKS.length) + HOOKS.length) % HOOKS.length](p.title)
+  const first = p.scenes[0]?.action ?? ''
+  const body = first.length > 120 ? `${first.slice(0, 117)}...` : first
+  return `${hook}\n${body}\n\n${TAGS[p.type] ?? '#video'} #sahnaai`
+}

@@ -81,7 +81,7 @@ test.describe('Telegram Mini App', () => {
     await page.getByRole('button', { name: 'Bepul boshlash' }).first().click()
     await expect(page.getByTestId('wizard-next')).toHaveCount(0) // sahifadagi tugma o'rniga MainButton
     let s = await tg(page)
-    expect(s.main).toEqual({ text: 'Davom etish', visible: true })
+    expect(s.main).toEqual({ text: 'Ssenariy yaratish', visible: true })
 
     await page.locator('#idea').fill('Ali ismli bola haqida ertak')
     await clickMain(page)
@@ -93,6 +93,9 @@ test.describe('Telegram Mini App', () => {
     await clickBack(page)
     await expect(page.getByTestId('scene-card').first()).toBeVisible()
     await clickMain(page)
+    await expect(page.getByTestId('character-card').first()).toBeVisible()
+    await clickMain(page)
+    await expect(page.getByRole('radiogroup', { name: 'Diktor' })).toBeVisible()
     await clickMain(page)
     await expect(page.getByTestId('storyboard-card').first()).toBeVisible()
     s = await tg(page)

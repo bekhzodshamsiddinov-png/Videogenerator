@@ -10,11 +10,15 @@ import { Wizard } from './pages/Wizard'
 import { Dashboard } from './pages/Dashboard'
 import { Pricing } from './pages/Pricing'
 import { Profile } from './pages/Profile'
+import { Templates } from './pages/Templates'
+import { Worlds } from './pages/Worlds'
 
 const TITLES = {
   '/': "Sahna AI — g'oyangizni multfilmga aylantiring",
   '/create': 'Yangi video · Sahna AI',
   '/videos': 'Mening videolarim · Sahna AI',
+  '/templates': 'Shablonlar · Sahna AI',
+  '/worlds': 'Olamlar · Sahna AI',
   '/pricing': 'Narxlar · Sahna AI',
   '/profile': 'Profil · Sahna AI',
 } as const
@@ -84,6 +88,8 @@ function Shell() {
         {route === '/' && <Landing />}
         {route === '/create' && <Wizard key={search} search={search} />}
         {route === '/videos' && <Dashboard />}
+        {route === '/templates' && <Templates />}
+        {route === '/worlds' && <Worlds />}
         {route === '/pricing' && <Pricing />}
         {route === '/profile' && <Profile />}
       </main>
