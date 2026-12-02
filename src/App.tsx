@@ -102,7 +102,18 @@ function Shell() {
   )
 }
 
-export function App() {
+/** initialPath — Magic Patterns kadrlarida ilovani kerakli sahifadan ochish uchun */
+export function App({ initialPath }: { initialPath?: string } = {}) {
+  useState(() => {
+    if (initialPath && typeof window !== 'undefined' && window.location.pathname + window.location.search !== initialPath) {
+      try {
+        window.history.replaceState({ depth: 0 }, '', initialPath)
+      } catch {
+        /* sandbox iframe */
+      }
+    }
+    return null
+  })
   return (
     <StoreProvider>
       <Shell />
