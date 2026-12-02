@@ -88,8 +88,8 @@ test.describe('Bosh sahifa', () => {
     const nav = isMobile(page) ? page.getByRole('navigation', { name: 'Pastki menyu' }) : page.getByRole('navigation', { name: 'Asosiy menyu' })
     await expect(nav).toBeVisible()
     const items = isMobile(page)
-      ? [['Videolar', '/videos'], ['Shablonlar', '/templates'], ['Olamlar', '/worlds'], ['Yaratish', '/create'], ['Bosh', '/']]
-      : [['Mening videolarim', '/videos'], ['Shablonlar', '/templates'], ['Olamlar', '/worlds'], ['Narxlar', '/pricing'], ['Bosh sahifa', '/']]
+      ? [['Videolar', '/videos'], ['Shablonlar', '/templates'], ['Avtopilot', '/autopilot'], ['Yaratish', '/create'], ['Bosh', '/']]
+      : [['Mening videolarim', '/videos'], ['Shablonlar', '/templates'], ['Olamlar', '/worlds'], ['Avtopilot', '/autopilot'], ['Narxlar', '/pricing'], ['Bosh sahifa', '/']]
     for (const [label, path] of items) {
       await nav.getByRole('button', { name: label, exact: true }).click()
       await expect(page).toHaveURL(new RegExp(`${path === '/' ? '/$' : path}`))

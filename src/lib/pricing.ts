@@ -72,11 +72,34 @@ export const PLANS: PlanInfo[] = [
   },
 ]
 
+/** Avtopilot tariflari — kanal egalari uchun: oyiga N ta tayyor video (Tejamkor rejimda) */
+export const AUTO_PLANS: PlanInfo[] = [
+  {
+    id: 'auto',
+    name: 'Avtopilot',
+    price: 1290000,
+    credits: 150,
+    maxDuration: 15,
+    desc: "Kanal egalari uchun (≈ 100 $)",
+    perks: ['Oyiga 30 ta video, jami 900 daqiqagacha (masalan, 30 × 30 daq)', 'Har videodan 3 ta Shorts/Reels klip', 'YouTube, Instagram, TikTok, Facebook matnlari', 'Avtomatik kontent rejasi va jadval', "+150 kredit qo'lda yaratish uchun"],
+    popular: true,
+  },
+  {
+    id: 'automax',
+    name: 'Avtopilot Max',
+    price: 2990000,
+    credits: 400,
+    maxDuration: 15,
+    desc: 'Bir nechta kanal va uzun videolar (≈ 230 $)',
+    perks: ['Oyiga 60 tagacha video, jami 3 000 daqiqagacha (masalan, 30 × 90 daq)', 'Har videodan 3 ta Shorts/Reels klip', 'Cheksiz olamlar, ustuvor navbat', 'Tijorat huquqi', "+400 kredit qo'lda yaratish uchun"],
+  },
+]
+
 export const PACKS = [
   { credits: 50, price: 50000 },
   { credits: 150, price: 140000, tag: '−7%' },
   { credits: 500, price: 440000, tag: '−12%' },
 ]
 
-export const planInfo = (p: Plan) => PLANS.find((x) => x.id === p) ?? PLANS[0]
-export const maxWorlds = (p: Plan) => (p === 'studio' ? Infinity : p === 'creator' ? 3 : 1)
+export const planInfo = (p: Plan) => [...PLANS, ...AUTO_PLANS].find((x) => x.id === p) ?? PLANS[0]
+export const maxWorlds = (p: Plan) => (p === 'studio' || p === 'automax' ? Infinity : p === 'creator' || p === 'auto' ? 3 : 1)

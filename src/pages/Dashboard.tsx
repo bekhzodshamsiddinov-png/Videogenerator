@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Coins, Plus, Search, Play, MoreHorizontal, Film, Clock, PenLine, Copy, Trash2, FolderOpen, Download, Send, Sparkles } from 'lucide-react'
+import { Coins, Plus, Search, Play, MoreHorizontal, Film, Clock, PenLine, Copy, Trash2, FolderOpen, Download, Send, Sparkles, Bot, Globe2 } from 'lucide-react'
 import { useStore } from '../lib/store'
 import { navigate } from '../lib/router'
 import { fmtDate } from '../lib/format'
@@ -23,6 +23,7 @@ const FILTERS = [
   { id: 'ready', label: 'Tayyor' },
   { id: 'processing', label: 'Jarayonda' },
   { id: 'draft', label: 'Qoralama' },
+  { id: 'auto', label: 'Avtopilot' },
 ] as const
 
 export function Dashboard() {
@@ -57,7 +58,7 @@ export function Dashboard() {
     () =>
       [...state.projects]
         .sort((a, b) => b.createdAt - a.createdAt)
-        .filter((p) => (filter === 'all' || statusOf(p) === filter) && p.title.toLowerCase().includes(q.trim().toLowerCase())),
+        .filter((p) => (filter === 'all' || (filter === 'auto' ? p.auto : statusOf(p) === filter)) && p.title.toLowerCase().includes(q.trim().toLowerCase())),
     [state.projects, filter, q, statusOf],
   )
   const readyCount = state.projects.filter((p) => statusOf(p) === 'ready').length
@@ -68,6 +69,7 @@ export function Dashboard() {
     haptic('tap')
     const st = statusOf(p)
     if (st === 'ready') setViewing(p.id)
+    else if (p.auto) navigate('/autopilot')
     else navigate(`/create?id=${encodeURIComponent(p.id)}`)
   }
 
@@ -127,6 +129,15 @@ export function Dashboard() {
         </div>
       </div>
 
+      <div className="mt-4 flex flex-wrap gap-2 text-sm">
+        <button type="button" onClick={() => navigate('/autopilot')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-line bg-surface hover:bg-sunken font-medium" data-testid="dash-autopilot">
+          <Bot size={15} className="text-brand-600" aria-hidden /> Avtopilot
+        </button>
+        <button type="button" onClick={() => navigate('/worlds')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-line bg-surface hover:bg-sunken font-medium" data-testid="dash-worlds">
+          <Globe2 size={15} className="text-brand-600" aria-hidden /> Olamlar
+        </button>
+      </div>
+
       {state.projects.length === 0 ? (
         <div className="mt-8 rounded-3xl border-2 border-dashed border-line p-8 sm:p-14 text-center">
           <span className="mx-auto w-14 h-14 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center">
@@ -183,6 +194,9 @@ export function Dashboard() {
                       {st === 'draft' && <span className="text-xs font-semibold bg-white/85 text-stone-800 px-2.5 py-1 rounded-full">{p.step + 1}/6 qadam</span>}
                       <span className={`absolute top-2.5 left-2.5 text-xs font-semibold px-2 py-0.5 rounded-full ${BADGE[st]}`}>{LABEL[st]}</span>
                       <span className="absolute bottom-2.5 right-2.5 text-xs font-semibold bg-black/55 text-white px-2 py-0.5 rounded-md">{p.duration}:00 · {p.format}</span>
+                      {p.auto && !p.worldId && (
+                        <span className="absolute top-2.5 right-2.5 text-xs font-semibold bg-brand-600 text-white px-2 py-0.5 rounded-full">Avtopilot</span>
+                      )}
                       {p.worldId && (
                         <span className="absolute top-2.5 right-2.5 text-xs font-semibold bg-brand-600 text-white px-2 py-0.5 rounded-full">{p.episode ?? 1}-qism</span>
                       )}

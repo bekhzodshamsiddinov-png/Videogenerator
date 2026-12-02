@@ -28,7 +28,8 @@ export type Music = 'Quvnoq' | 'Sokin' | 'Sarguzasht' | 'Milliy' | "Yo'q"
 export type Narrator = 'Diktor yo\'q' | 'Ayol diktor' | 'Erkak diktor' | 'Bobo (ertakchi)'
 export type RenderMode = 'hybrid' | 'mixed' | 'full'
 export type Status = 'draft' | 'processing' | 'ready'
-export type Plan = 'free' | 'creator' | 'studio'
+export type Plan = 'free' | 'creator' | 'studio' | 'auto' | 'automax'
+export type Platform = 'youtube' | 'shorts' | 'instagram' | 'tiktok' | 'facebook'
 export type Theme = 'system' | 'light' | 'dark'
 
 export type Project = {
@@ -59,6 +60,27 @@ export type Project = {
   worldId?: string
   episode?: number
   templateId?: string
+  /** Avtopilot videosi */
+  auto?: boolean
+  niche?: string
+  platforms?: Platform[]
+  plannedAt?: number
+  chapters?: string[]
+}
+
+export type AutoConfig = {
+  niche: string
+  customTopic: string
+  platforms: Platform[]
+  length: number
+  perMonth: number
+  language: Language
+  narrator: Narrator
+  style: VideoStyle
+  aiLabel: boolean
+  publishTime: string
+  running: boolean
+  connected: Partial<Record<Platform, boolean>>
 }
 
 /** "Olam" — bir marta saqlanadigan personajlar, uslub va ovozlar; seriyalar shundan yaratiladi */
@@ -85,6 +107,8 @@ export type AppState = {
   projects: Project[]
   worlds: World[]
   ledger: LedgerEntry[]
+  autopilot: AutoConfig | null
+  usage: { month: string; videos: number; minutes: number }
 }
 
 export const VIDEO_TYPES: VideoType[] = ['Multfilm', 'Kino uslubi', "Ta'limiy", 'Reklama']
@@ -100,6 +124,7 @@ export const VOICES: Voice[] = ['Bola ovozi', 'Ayol ovozi', 'Erkak ovozi', 'Qari
 export const MUSICS: Music[] = ['Quvnoq', 'Sokin', 'Sarguzasht', 'Milliy', "Yo'q"]
 export const NARRATORS: Narrator[] = ["Diktor yo'q", 'Ayol diktor', 'Erkak diktor', 'Bobo (ertakchi)']
 export const DURATIONS = [1, 3, 5, 10, 15]
+export const PLATFORM_IDS: Platform[] = ['youtube', 'shorts', 'instagram', 'tiktok', 'facebook']
 
 export const GRADIENTS = [
   'from-amber-200 via-orange-200 to-rose-300',

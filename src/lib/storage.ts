@@ -1,8 +1,9 @@
 import {
-  AUDIENCES, FORMATS, LANGUAGES, MUSICS, NARRATORS, STYLES, VIDEO_TYPES, VOICES,
-  type AppState, type Character, type LedgerEntry, type Plan, type Project, type Scene, type Theme, type World,
+  AUDIENCES, FORMATS, LANGUAGES, MUSICS, NARRATORS, PLATFORM_IDS, STYLES, VIDEO_TYPES, VOICES,
+  type AppState, type AutoConfig, type Platform, type Character, type LedgerEntry, type Plan, type Project, type Scene, type Theme, type World,
 } from './types'
 import { START_CREDITS } from './pricing'
+import { AUTO_LENGTHS, AUTO_PER_MONTH, PUBLISH_TIMES, monthKey } from './autopilot'
 
 export const STORAGE_KEY = 'sahna-ai:v1'
 
@@ -16,6 +17,8 @@ export const initialState = (): AppState => ({
   projects: [],
   worlds: [],
   ledger: [{ id: 'welcome', ts: Date.now(), delta: START_CREDITS, note: 'Xush kelibsiz bonusi' }],
+  autopilot: null,
+  usage: { month: monthKey(), videos: 0, minutes: 0 },
 })
 
 const str = (v: unknown, max: number, fallback = '') => (typeof v === 'string' ? v.slice(0, max) : fallback)
@@ -59,7 +62,7 @@ export function sanitizeProject(v: unknown): Project | null {
   const p = obj(v)
   const id = p && str(p.id, 64)
   if (!p || !id) return null
-  const scenes = arr(p.scenes, 20, sanitizeScene)
+  const scenes = arr(p.scenes, 150, sanitizeScene)
   const animRaw = Array.isArray(p.anim) ? p.anim : []
   const status = oneOf(p.status, ['draft', 'processing', 'ready'] as const, 'draft')
   return {
@@ -69,7 +72,7 @@ export function sanitizeProject(v: unknown): Project | null {
     type: oneOf(p.type, VIDEO_TYPES, 'Multfilm'),
     style: oneOf(p.style, STYLES, '3D multfilm'),
     format: oneOf(p.format, FORMATS.map((f) => f.id), '16:9'),
-    duration: int(p.duration, 1, 15, 1),
+    duration: int(p.duration, 1, 180, 1),
     audience: oneOf(p.audience, AUDIENCES, 'Bolalar'),
     language: oneOf(p.language, LANGUAGES, "O'zbek"),
     scriptMode: oneOf(p.scriptMode, ['ai', 'own'] as const, 'ai'),
@@ -89,6 +92,34 @@ export function sanitizeProject(v: unknown): Project | null {
     worldId: str(p.worldId, 64) || undefined,
     episode: typeof p.episode === 'number' ? int(p.episode, 1, 999, 1) : undefined,
     templateId: str(p.templateId, 64) || undefined,
+    auto: p.auto === true || undefined,
+    niche: str(p.niche, 40) || undefined,
+    platforms: Array.isArray(p.platforms) ? [...new Set(p.platforms.filter((x): x is Platform => PLATFORM_IDS.includes(x as Platform)))] : undefined,
+    plannedAt: typeof p.plannedAt === 'number' ? num(p.plannedAt, 0, 8.64e15, Date.now()) : undefined,
+    chapters: Array.isArray(p.chapters) ? p.chapters.slice(0, 20).map((c) => str(c, 80)).filter(Boolean) : undefined,
+  }
+}
+
+export function sanitizeAuto(v: unknown): AutoConfig | null {
+  const a = obj(v)
+  if (!a) return null
+  const platforms = Array.isArray(a.platforms) ? [...new Set(a.platforms.filter((x): x is Platform => PLATFORM_IDS.includes(x as Platform)))] : []
+  const conn = obj(a.connected) ?? {}
+  const connected: Partial<Record<Platform, boolean>> = {}
+  for (const p of PLATFORM_IDS) if (conn[p] === true) connected[p] = true
+  return {
+    niche: str(a.niche, 40) || 'ertak',
+    customTopic: str(a.customTopic, 120),
+    platforms: platforms.length ? platforms : ['youtube'],
+    length: AUTO_LENGTHS.includes(a.length as number) ? (a.length as number) : 10,
+    perMonth: AUTO_PER_MONTH.includes(a.perMonth as number) ? (a.perMonth as number) : 30,
+    language: oneOf(a.language, LANGUAGES, "O'zbek"),
+    narrator: oneOf(a.narrator, NARRATORS, 'Erkak diktor'),
+    style: oneOf(a.style, STYLES, '3D multfilm'),
+    aiLabel: a.aiLabel !== false,
+    publishTime: oneOf(a.publishTime, PUBLISH_TIMES, '18:00'),
+    running: a.running === true,
+    connected,
   }
 }
 
@@ -124,12 +155,19 @@ export function sanitizeState(v: unknown): AppState {
     version: 2,
     name: str(s.name, 40),
     credits: int(s.credits, 0, 1_000_000, base.credits),
-    plan: oneOf<Plan>(s.plan, ['free', 'creator', 'studio'], 'free'),
+    plan: oneOf<Plan>(s.plan, ['free', 'creator', 'studio', 'auto', 'automax'], 'free'),
     theme: oneOf<Theme>(s.theme, ['system', 'light', 'dark'], 'system'),
     onboarded: v1 ? true : s.onboarded === true,
     projects: arr(s.projects, 200, sanitizeProject),
     worlds: arr(s.worlds, 100, sanitizeWorld),
     ledger: Array.isArray(s.ledger) ? arr(s.ledger, 200, sanitizeLedger) : base.ledger,
+    autopilot: sanitizeAuto(s.autopilot),
+    usage: (() => {
+      const u = obj(s.usage)
+      const month = monthKey()
+      if (!u || u.month !== month) return { month, videos: 0, minutes: 0 }
+      return { month, videos: int(u.videos, 0, 10000, 0), minutes: int(u.minutes, 0, 1e6, 0) }
+    })(),
   }
 }
 

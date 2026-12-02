@@ -22,7 +22,7 @@ describe('storage', () => {
     expect(s.theme).toBe('system')
     expect(s.name).toHaveLength(40)
     expect(s.projects).toHaveLength(1)
-    expect(s.projects[0]).toMatchObject({ status: 'draft', duration: 15, format: '16:9', anim: [false], scriptMode: 'ai', subtitles: true })
+    expect(s.projects[0]).toMatchObject({ status: 'draft', duration: 180, format: '16:9', anim: [false], scriptMode: 'ai', subtitles: true })
     expect(s.projects[0].scenes[0]).toMatchObject({ action: '', look: 0, regens: 0 })
     expect(s.worlds).toEqual([expect.objectContaining({ id: 'w', name: 'Nomsiz olam', characters: [] })])
     expect(s.ledger[0]).toMatchObject({ delta: 0, note: '' })

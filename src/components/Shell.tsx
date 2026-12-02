@@ -1,4 +1,4 @@
-import { Coins, Home, Film, Plus, LayoutGrid, Globe2, User } from 'lucide-react'
+import { Coins, Home, Film, Plus, LayoutGrid, Bot, User } from 'lucide-react'
 import { navigate, type Route } from '../lib/router'
 import { useStore } from '../lib/store'
 import { haptic } from '../lib/telegram'
@@ -6,6 +6,7 @@ import { Logo } from './ui'
 
 const links: { to: Route; label: string }[] = [
   { to: '/', label: 'Bosh sahifa' },
+  { to: '/autopilot', label: 'Avtopilot' },
   { to: '/templates', label: 'Shablonlar' },
   { to: '/worlds', label: 'Olamlar' },
   { to: '/videos', label: 'Mening videolarim' },
@@ -86,9 +87,9 @@ export function Header({ route }: { route: Route }) {
 
 const tabs: { to: Route; label: string; icon: typeof Home }[] = [
   { to: '/', label: 'Bosh', icon: Home },
-  { to: '/templates', label: 'Shablonlar', icon: LayoutGrid },
+  { to: '/autopilot', label: 'Avtopilot', icon: Bot },
   { to: '/create', label: 'Yaratish', icon: Plus },
-  { to: '/worlds', label: 'Olamlar', icon: Globe2 },
+  { to: '/templates', label: 'Shablonlar', icon: LayoutGrid },
   { to: '/videos', label: 'Videolar', icon: Film },
 ]
 

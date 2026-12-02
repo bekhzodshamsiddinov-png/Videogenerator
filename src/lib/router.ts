@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-export type Route = '/' | '/create' | '/videos' | '/templates' | '/worlds' | '/pricing' | '/profile'
-export const ROUTES: Route[] = ['/', '/create', '/videos', '/templates', '/worlds', '/pricing', '/profile']
+export type Route = '/' | '/create' | '/videos' | '/templates' | '/worlds' | '/pricing' | '/profile' | '/autopilot'
+export const ROUTES: Route[] = ['/autopilot', '/', '/create', '/videos', '/templates', '/worlds', '/pricing', '/profile']
 
 export function parse(pathname: string): Route {
   const p = (pathname.replace(/\/+$/, '') || '/') as Route
@@ -13,8 +13,8 @@ const listeners = new Set<() => void>()
 export function navigate(to: string, opts: { replace?: boolean } = {}) {
   const url = new URL(to, window.location.origin)
   if (url.origin !== window.location.origin) return
-  const next = url.pathname + url.search
-  const current = window.location.pathname + window.location.search
+  const next = url.pathname + url.search + url.hash
+  const current = window.location.pathname + window.location.search + window.location.hash
   if (next !== current) {
     if (opts.replace) window.history.replaceState({ depth: depth() }, '', next)
     else window.history.pushState({ depth: depth() + 1 }, '', next)

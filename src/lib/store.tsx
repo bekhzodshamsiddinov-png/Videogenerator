@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { initialState, loadState, safeStorage, saveState, STORAGE_KEY } from './storage'
 import { uid } from './scriptGen'
-import type { AppState, LedgerEntry, Plan, Project, Theme, World } from './types'
+import type { AppState, AutoConfig, LedgerEntry, Plan, Project, Theme, World } from './types'
+import { monthKey } from './autopilot'
 
 export type Toast = { id: number; text: string; tone: 'info' | 'success' | 'error' }
 
@@ -22,6 +23,10 @@ type Ctx = {
   setOnboarded: () => void
   upsertWorld: (w: World) => void
   removeWorld: (id: string) => void
+  setAutopilot: (cfg: AutoConfig | null) => void
+  launchAutopilot: (items: Project[]) => void
+  pauseAutopilot: () => void
+  resumeAutopilot: () => void
   reset: () => void
   toasts: Toast[]
   toast: (text: string, tone?: Toast['tone']) => void
@@ -31,6 +36,8 @@ type Ctx = {
 const StoreCtx = createContext<Ctx | null>(null)
 
 export const DEMO_RENDER_MS = 12000
+/** Avtopilot videosi demo rejimda shuncha vaqtda "tayyorlanadi" (navbat bilan) */
+export const AUTO_RENDER_MS = 4000
 
 const entry = (delta: number, note: string): LedgerEntry => ({ id: uid(), ts: Date.now(), delta, note: note.slice(0, 120) })
 const withLedger = (s: AppState, e: LedgerEntry): AppState => ({ ...s, ledger: [e, ...s.ledger].slice(0, 200) })
@@ -148,6 +155,50 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           worlds: s.worlds.filter((w) => w.id !== id),
           projects: s.projects.map((p) => (p.worldId === id ? { ...p, worldId: undefined } : p)),
         })),
+      setAutopilot: (cfg) => setState((s) => ({ ...s, autopilot: cfg })),
+      launchAutopilot: (items) =>
+        setState((s) => {
+          const now = Date.now()
+          const month = monthKey()
+          const usage = s.usage.month === month ? s.usage : { month, videos: 0, minutes: 0 }
+          // navbatdagi oxirgi vaqtdan keyin davom etadi
+          const lastEnd = s.projects
+            .filter((p) => p.auto && p.status === 'processing' && p.startedAt)
+            .reduce((m, p) => Math.max(m, (p.startedAt ?? 0) + (p.renderMs ?? AUTO_RENDER_MS)), now)
+          const queued = items.map((p, i) => ({ ...p, status: 'processing' as const, step: 5, startedAt: lastEnd + i * AUTO_RENDER_MS, renderMs: AUTO_RENDER_MS }))
+          return {
+            ...s,
+            projects: [...queued, ...s.projects],
+            usage: { month, videos: usage.videos + items.length, minutes: usage.minutes + items.reduce((m, p) => m + p.duration, 0) },
+            autopilot: s.autopilot ? { ...s.autopilot, running: true } : s.autopilot,
+          }
+        }),
+      pauseAutopilot: () =>
+        setState((s) => {
+          const now = Date.now()
+          return {
+            ...s,
+            autopilot: s.autopilot ? { ...s.autopilot, running: false } : s.autopilot,
+            projects: s.projects.map((p) => (p.auto && p.status === 'processing' && (p.startedAt ?? 0) > now ? { ...p, status: 'draft', startedAt: undefined, renderMs: undefined } : p)),
+          }
+        }),
+      resumeAutopilot: () =>
+        setState((s) => {
+          const now = Date.now()
+          let k = 0
+          const lastEnd = s.projects
+            .filter((p) => p.auto && p.status === 'processing' && p.startedAt)
+            .reduce((m, p) => Math.max(m, (p.startedAt ?? 0) + (p.renderMs ?? AUTO_RENDER_MS)), now)
+          const ordered = [...s.projects].sort((a, b) => (a.plannedAt ?? 0) - (b.plannedAt ?? 0))
+          const order = new Map(ordered.map((p) => [p.id, p]))
+          const start = new Map<string, number>()
+          for (const p of order.values()) if (p.auto && p.status === 'draft' && p.step === 5) start.set(p.id, lastEnd + k++ * AUTO_RENDER_MS)
+          return {
+            ...s,
+            autopilot: s.autopilot ? { ...s.autopilot, running: true } : s.autopilot,
+            projects: s.projects.map((p) => (start.has(p.id) ? { ...p, status: 'processing', startedAt: start.get(p.id), renderMs: AUTO_RENDER_MS } : p)),
+          }
+        }),
       reset: () => {
         const fresh = initialState()
         creditsRef.current = fresh.credits

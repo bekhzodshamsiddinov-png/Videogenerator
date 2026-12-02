@@ -12,6 +12,7 @@ import { Pricing } from './pages/Pricing'
 import { Profile } from './pages/Profile'
 import { Templates } from './pages/Templates'
 import { Worlds } from './pages/Worlds'
+import { Autopilot } from './pages/Autopilot'
 
 const TITLES = {
   '/': "Sahna AI — g'oyangizni multfilmga aylantiring",
@@ -21,6 +22,7 @@ const TITLES = {
   '/worlds': 'Olamlar · Sahna AI',
   '/pricing': 'Narxlar · Sahna AI',
   '/profile': 'Profil · Sahna AI',
+  '/autopilot': 'Avtopilot · Sahna AI',
 } as const
 
 function useDarkMode() {
@@ -92,6 +94,7 @@ function Shell() {
         {route === '/worlds' && <Worlds />}
         {route === '/pricing' && <Pricing />}
         {route === '/profile' && <Profile />}
+        {route === '/autopilot' && <Autopilot />}
       </main>
       <BottomNav route={route} />
       <Toasts />

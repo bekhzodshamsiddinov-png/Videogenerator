@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
   Sparkles, Play, PenLine, Users, Layers, Download, GraduationCap, Heart, Briefcase, Video, ChevronDown, Send, ShieldCheck, Globe2, Eye,
-  RefreshCw, Wand2, Captions, Smartphone, Check, X, ArrowRight,
+  RefreshCw, Wand2, Captions, Smartphone, Check, X, ArrowRight, Bot, CalendarDays, TrendingUp,
 } from 'lucide-react'
 import { EXAMPLES, exampleScenes, type Example } from '../lib/examples'
 import { TEMPLATES } from '../lib/templates'
@@ -50,6 +50,8 @@ const faqs = [
   { q: 'Natija yoqmasa nima bo\'ladi?', a: "Har sahnada birinchi qayta yaratish bepul. Texnik xato bo'lsa, kredit to'liq qaytariladi." },
   { q: "Videoni sotsam yoki reklamada ishlatsam bo'ladimi?", a: '«Studiya» tarifida tijorat maqsadida ishlatish huquqi beriladi.' },
   { q: "Qanday to'layman va qanday bekor qilaman?", a: "Click, Payme, Uzum yoki Humo/Visa orqali. Obunani Profil sahifasida bir tugma bilan bekor qilasiz." },
+  { q: 'Avtopilot nima va qancha turadi?', a: "Mavzuni tanlaysiz — platforma oyiga 30 tagacha videoni (har biri 5 daqiqadan 30 daqiqagacha, Max tarifida 2 soatgacha) o'zi yozadi va tayyorlaydi. «Avtopilot» tarifi oyiga 1 290 000 so'm (≈ 100 $), «Avtopilot Max» — 2 990 000 so'm." },
+  { q: 'Bu videolar bilan pul ishlasa bo\'ladimi?', a: "Ha, lekin kafolat yo'q. YouTube hamkorlik dasturi uchun obunachi va ko'rish soati talablari bor, bir xil shablon AI videolar monetizatsiyadan chiqariladi, AI kontentni belgilash shart. Avtopilot sahifasida har bir platforma qoidalari bo'yicha yo'riqnoma bor." },
   { q: 'Telefonda ishlaydimi?', a: "Ha. Sahna AI Telegram ichida, iPhone va Android'da ishlaydi — Profil sahifasidan bosh ekranga o'rnatib olishingiz mumkin." },
 ]
 
@@ -120,6 +122,45 @@ export function Landing() {
           <div className="relative" data-testid="hero-player">
             <VideoPreview scenes={heroScenes} title="Ali va halol mehnat · namuna" initials={['A', 'M', 'B']} />
           </div>
+        </div>
+      </section>
+
+      {/* Avtopilot */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-12" data-testid="landing-autopilot">
+        <div className="rounded-3xl bg-ink text-bg p-6 sm:p-10 grid lg:grid-cols-[1.2fr_1fr] gap-8 items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 px-3 py-1 rounded-full">
+              <Bot size={13} aria-hidden /> Yangi: Avtopilot
+            </span>
+            <h2 className="mt-4 text-2xl sm:text-3xl font-extrabold tracking-tight">Kanal yuriting — videolarni platforma tayyorlaydi</h2>
+            <p className="mt-3 opacity-80 max-w-xl">
+              Video yaratishni bilish shart emas. Mavzuni tanlang: oyiga 30 tagacha video — 5 daqiqadan 2 soatgacha — ssenariy, ovoz, kadrlar, YouTube, Instagram, TikTok va Facebook uchun sarlavha va heshteglar bilan avtomatik tayyorlanadi.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button size="lg" onClick={() => navigate('/autopilot')} data-testid="landing-autopilot-cta">
+                <Bot size={18} aria-hidden /> Avtopilotni sozlash
+              </Button>
+              <button type="button" onClick={() => navigate('/pricing#avtopilot')} className="px-5 py-3 rounded-xl border border-white/20 font-semibold hover:bg-white/10">
+                Narxlar
+              </button>
+            </div>
+          </div>
+          <ol className="space-y-3">
+            {[
+              { icon: Wand2, t: 'Mavzu va platformalarni tanlaysiz', d: 'Ertak, tarix, fan, motivatsiya, uyqu hikoyalari va boshqalar' },
+              { icon: CalendarDays, t: 'Oylik kontent reja tuziladi', d: 'Sarlavhalarni tahrirlaysiz yoki tasdiqlaysiz' },
+              { icon: Video, t: 'Videolar navbat bilan tayyorlanadi', d: 'Boblar, subtitr, 3 ta Shorts/Reels klip' },
+              { icon: TrendingUp, t: 'Joylaysiz va kanal o\'sadi', d: 'Har platforma uchun tayyor matnlar va monetizatsiya yo\'riqnomasi' },
+            ].map((x, i) => (
+              <li key={x.t} className="flex gap-3 rounded-2xl bg-white/5 border border-white/10 p-3">
+                <span className="w-9 h-9 rounded-xl bg-white/10 grid place-items-center shrink-0"><x.icon size={18} aria-hidden /></span>
+                <span>
+                  <span className="font-semibold block">{i + 1}. {x.t}</span>
+                  <span className="text-sm opacity-70">{x.d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
